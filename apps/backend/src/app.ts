@@ -10,7 +10,7 @@ import { logger } from './modules/platform/logger.js';
 import type { PipelineRequest } from './modules/platform/platform.public.js';
 
 export async function createApp() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'], bodyParser: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'], bodyParser: true, rawBody: true });
   app.set('trust proxy', true);
   app.disable('x-powered-by');
   app.use((req: PipelineRequest, res: Response, next: NextFunction) => {
