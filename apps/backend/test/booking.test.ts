@@ -106,6 +106,37 @@ describe('rider booking', () => {
     expect((await jobsFor(orderId))[0]).toMatchObject({ status: 'cancelled', failure_reason: 'Customer called' });
   });
 
+  it('hands an order to the own rider: cancels the 3PL job, staff record pickup and delivery, the customer sees the rider', async () => {
+    const orderId = await accepted();
+    const [job] = await jobsFor(orderId);
+    const kitchen = (r: request.Test) => r.set('Authorization', `Bearer ${staff}`);
+    const staff = (await staffToken(app, `staff@${s.a.slug}.test`)).accessToken;
+    const path = `/v1/outlet/${s.a.outletId}/orders/${orderId}`;
+
+    await kitchen(http().post(`${path}/handover`)).send({}).expect(409); // still the partner's job
+    const d = (await kitchen(http().post(`${path}/own-rider`)).send({ riderName: 'Ravi', riderPhone: '+919800000001' }).expect(200)).body;
+    expect(d).toMatchObject({ partner: 'own', status: 'assigned', riderName: 'Ravi', riderPhoneMasked: '+91******0001' });
+    expect((await fake.list()).find((j) => j.partnerJobId === job!.partner_job_id)?.status).toBe('cancelled');
+    expect(await status(orderId)).toBe('RIDER_ASSIGNED');
+    const card = (await kitchen(http().get(`/v1/outlet/${s.a.outletId}/orders`)).expect(200)).body.items[0];
+    expect(card).toMatchObject({ ownRider: true, delivery: { partner: 'own' } });
+
+    await kitchen(http().post(`${path}/handover`)).send({}).expect(200);
+    await kitchen(http().post(`${path}/delivered`)).send({}).expect(200);
+    await settle();
+    expect((await jobsFor(orderId)).map((j) => [j.partner, j.status])).toEqual([['fake', 'cancelled'], ['own', 'delivered']]);
+    expect((await as(http().get(`/v1/store/orders/${orderId}`)).expect(200)).body.delivery).toMatchObject({ partner: 'own', status: 'delivered', riderName: 'Ravi' });
+  });
+
+  it('shows the 3PL rider and last position on the customer order', async () => {
+    const orderId = await accepted();
+    const [job] = await jobsFor(orderId);
+    await fake.drive(job!.partner_job_id, 'assign');
+    await fire(`${job!.id}:poll:1`);
+    const d = (await as(http().get(`/v1/store/orders/${orderId}`)).expect(200)).body.delivery;
+    expect(d).toMatchObject({ partner: 'fake', status: 'assigned', riderName: 'Test Rider', location: { lat: expect.any(Number), lng: expect.any(Number) } });
+  });
+
   it('books nothing for own-rider outlets', async () => {
     await platformDb().execute(sql`update outlets.outlets set delivery_mode = 'own' where id = ${s.a.outletId}`);
     const orderId = await accepted();

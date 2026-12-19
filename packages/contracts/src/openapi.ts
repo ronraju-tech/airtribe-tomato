@@ -79,6 +79,7 @@ path('post', '/outlet/{outletId}/orders/{orderId}/accept', { summary: 'Accept wi
 path('post', '/outlet/{outletId}/orders/{orderId}/reject', { summary: 'Reject with a reason; a paid order is refunded', body: K.RejectRequest, ok: K.ConsoleOrder, auth: true });
 path('post', '/outlet/{outletId}/orders/{orderId}/ready', { summary: 'Mark ready for pickup', body: K.VersionRequest, ok: K.ConsoleOrder, auth: true });
 path('post', '/outlet/{outletId}/orders/{orderId}/handover', { summary: 'Takeaway collected, or own-rider delivery picked up', body: K.VersionRequest, ok: K.ConsoleOrder, auth: true });
+path('post', '/outlet/{outletId}/orders/{orderId}/own-rider', { summary: 'Switch delivery to the brand\'s own rider; cancels any 3PL job', body: D.OwnRiderRequest, ok: D.OrderDelivery, auth: true });
 path('post', '/outlet/{outletId}/orders/{orderId}/delivered', { summary: 'Own-rider delivery confirmed', body: K.VersionRequest, ok: K.ConsoleOrder, auth: true });
 path('get', '/outlet/{outletId}/summary', { summary: "Today's orders and sales (IST); ?date=YYYY-MM-DD for another day", ok: K.OutletSummary, auth: true });
 path('post', '/store/serviceability', { summary: 'Find the outlet that delivers to a location, with fee and ETA', body: O.ServiceabilityRequest, ok: O.Serviceability });

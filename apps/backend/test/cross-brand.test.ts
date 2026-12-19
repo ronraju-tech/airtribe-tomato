@@ -185,6 +185,10 @@ const CASES: Record<string, Check | string> = {
     const o = await bOrder(s);
     expect((await http().post(`/v1/outlet/${s.a.outletId}/orders/${o}/handover`).set(bearer(await aStaff(s))).send({})).status).toBe(404);
   },
+  'POST /v1/outlet/:outletId/orders/:orderId/own-rider': async (s) => {
+    const o = await bOrder(s);
+    expect((await http().post(`/v1/outlet/${s.a.outletId}/orders/${o}/own-rider`).set(bearer(await aStaff(s))).send({ riderName: 'Ravi', riderPhone: '+919800000001' })).status).toBe(404);
+  },
   'POST /v1/outlet/:outletId/orders/:orderId/delivered': async (s) => {
     // Brand A staff on their own outlet path naming a brand B order: not found, and the order is untouched.
     const o = await bOrder(s);

@@ -1,4 +1,4 @@
-import type { Address } from '@airtribe/contracts';
+import type { Address, OrderDelivery } from '@airtribe/contracts';
 import { eq } from 'drizzle-orm';
 import { db, DomainError } from '../platform/platform.public.js';
 import { orderItems, orders } from './schema.js';
@@ -27,3 +27,10 @@ export async function applyDeliveryUpdate(orderId: string, status: 'assigned' | 
     }
   }
 }
+
+type DeliveryLookup = (orderIds: string[]) => Promise<Map<string, OrderDelivery>>;
+// Set by the Delivery module when it loads: it imports orders, so orders can't import it back.
+let lookup: DeliveryLookup = async () => new Map();
+export const setDeliveryLookup = (fn: DeliveryLookup) => { lookup = fn; };
+/** The latest rider job per order. */
+export const deliveryFor = (orderIds: string[]) => (orderIds.length ? lookup(orderIds) : Promise.resolve(new Map<string, OrderDelivery>()));

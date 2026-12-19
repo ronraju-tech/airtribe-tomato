@@ -1,6 +1,6 @@
 import { AcceptRequest, RejectRequest, Uuid, VersionRequest, z, type StaffRole } from '@airtribe/contracts';
 import { Body, Controller, Get, HttpCode, Param, Post, Query, Req } from '@nestjs/common';
-import { getOutlet, OUTLET_ROLES } from '../outlets/outlets.public.js';
+import { OUTLET_ROLES } from '../outlets/outlets.public.js';
 import { AccessRule, DomainError, type PipelineRequest, Zod } from '../platform/platform.public.js';
 import { consoleOrder, daySummary, inbox, orderDetail, outletOrder, todayIst } from './console.js';
 import type { OrderAction } from './domain/machine.js';
@@ -60,7 +60,7 @@ export class OutletOrdersController {
   @AccessRule({ brand: 'token', auth: 'staff', roles: KITCHEN_ROLES, limit: 'admin' })
   async handover(@Req() req: PipelineRequest, @Param('outletId', Id) outletId: string, @Param('orderId', Id) orderId: string, @Body(new Zod(VersionRequest)) b: z.infer<typeof VersionRequest>) {
     const o = await outletOrder(outletId, orderId);
-    if (o.type === 'delivery') await this.requireOwnRider(outletId);
+    if (o.type === 'delivery') this.requireOwnRider(await consoleOrder(o));
     return this.act(req, outletId, orderId, o.type === 'takeaway' ? 'collected' : 'pickedUp', { expectedVersion: b.version });
   }
 
@@ -68,14 +68,12 @@ export class OutletOrdersController {
   @HttpCode(200)
   @AccessRule({ brand: 'token', auth: 'staff', roles: KITCHEN_ROLES, limit: 'admin' })
   async delivered(@Req() req: PipelineRequest, @Param('outletId', Id) outletId: string, @Param('orderId', Id) orderId: string, @Body(new Zod(VersionRequest)) b: z.infer<typeof VersionRequest>) {
-    await outletOrder(outletId, orderId);
-    await this.requireOwnRider(outletId);
+    this.requireOwnRider(await consoleOrder(await outletOrder(outletId, orderId)));
     return this.act(req, outletId, orderId, 'delivered', { expectedVersion: b.version });
   }
 
-  private async requireOwnRider(outletId: string) {
-    // shortcut: outlet-level delivery mode; the per-order own-rider switch (POST /own-rider) comes with the delivery phase.
-    if ((await getOutlet(outletId)).deliveryMode !== 'own') throw new DomainError('INVALID_TRANSITION', 'The delivery partner records pickup and delivery for this outlet');
+  private requireOwnRider(o: { ownRider: boolean }) {
+    if (!o.ownRider) throw new DomainError('INVALID_TRANSITION', 'The delivery partner records pickup and delivery for this outlet');
   }
 
   private async act(req: PipelineRequest, outletId: string, orderId: string, action: OrderAction, opts: Parameters<typeof transition>[3]) {

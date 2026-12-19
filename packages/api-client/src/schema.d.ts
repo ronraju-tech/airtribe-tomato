@@ -2181,6 +2181,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/outlet/{outletId}/orders/{orderId}/own-rider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Switch delivery to the brand's own rider; cancels any 3PL job */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    outletId: string;
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["OwnRiderRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OrderDelivery"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/outlet/{outletId}/orders/{orderId}/delivered": {
         parameters: {
             query?: never;
@@ -3324,12 +3376,27 @@ export interface components {
             prepTimeMin: number | null;
             customerNote: string | null;
             version: number;
+            delivery: components["schemas"]["OrderDelivery"];
+            ownRider: boolean;
             items: {
                 name: string;
                 qty: number;
                 modifiers: string[];
             }[];
         };
+        OrderDelivery: {
+            partner: string;
+            status: string;
+            riderName: string | null;
+            riderPhoneMasked: string | null;
+            trackingUrl: string | null;
+            etaDropAt: string | null;
+            location: {
+                lat: number;
+                lng: number;
+                at: string;
+            } | null;
+        } | null;
         ConsoleOrderDetail: components["schemas"]["ConsoleOrder"] & {
             customer: {
                 firstName: string | null;
@@ -3359,6 +3426,11 @@ export interface components {
         };
         VersionRequest: {
             version?: number;
+        };
+        OwnRiderRequest: {
+            riderName: string;
+            /** @example +919812345678 */
+            riderPhone: string;
         };
         OutletSummary: {
             date: string;
@@ -3489,6 +3561,7 @@ export interface components {
                 status: string;
                 at: string;
             }[];
+            delivery: components["schemas"]["OrderDelivery"];
         };
         OrderStatusResponse: {
             /** Format: uuid */

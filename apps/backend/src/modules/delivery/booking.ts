@@ -1,9 +1,10 @@
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import { getCustomer } from '../crm/crm.public.js';
-import { applyDeliveryUpdate, orderForDelivery } from '../orders/orders.public.js';
+import type { OrderDelivery, OwnRiderRequest } from '@airtribe/contracts';
+import { applyDeliveryUpdate, orderForDelivery, setDeliveryLookup } from '../orders/orders.public.js';
 import { getOutlet } from '../outlets/outlets.public.js';
-import { circuitOpen, db, defineHandler, emit, enqueue, logger, ProviderError, RETRIES, subscribe, withBrand } from '../platform/platform.public.js';
+import { circuitOpen, db, defineHandler, DomainError, emit, enqueue, logger, ProviderError, RETRIES, subscribe, withBrand } from '../platform/platform.public.js';
 import { deliveryProvider, deliveryProviders } from './delivery.js';
 import type { DeliveryUpdate } from './ports.js';
 import { ACTIVE, jobs, riderLocations, type JobRow, type JobStatus } from './schema.js';
@@ -134,9 +135,36 @@ export async function cancelForOrder(orderId: string, reason: string) {
   await db().update(jobs).set({ status: 'cancelled', failureReason: reason, updatedAt: new Date() }).where(eq(jobs.id, job.id));
 }
 
-/** The latest job for an order, for tracking views. */
-export const latestJob = async (orderId: string) =>
-  (await db().select().from(jobs).where(eq(jobs.orderId, orderId)).orderBy(desc(jobs.attempt)).limit(1))[0] ?? null;
+/** The latest job per order, with the rider's last position, for the console and tracking views. */
+export async function deliveryFor(orderIds: string[]): Promise<Map<string, OrderDelivery>> {
+  const latest = await db().selectDistinctOn([jobs.orderId]).from(jobs).where(inArray(jobs.orderId, orderIds)).orderBy(jobs.orderId, desc(jobs.attempt));
+  const locs = latest.length
+    ? await db().selectDistinctOn([riderLocations.jobId]).from(riderLocations).where(inArray(riderLocations.jobId, latest.map((j) => j.id))).orderBy(riderLocations.jobId, desc(riderLocations.at))
+    : [];
+  return new Map(latest.map((j) => {
+    const l = locs.find((x) => x.jobId === j.id);
+    return [j.orderId, {
+      partner: j.partner, status: j.status, riderName: j.riderName, riderPhoneMasked: j.riderPhoneMasked, trackingUrl: j.trackingUrl,
+      etaDropAt: j.etaDropAt?.toISOString() ?? null, location: l ? { lat: l.lat, lng: l.lng, at: l.at.toISOString() } : null,
+    }];
+  }));
+}
+setDeliveryLookup(deliveryFor);
+
+/** The kitchen sends its own rider (LLD 4.4): any 3PL job is cancelled, and staff record pickup and delivery. */
+export async function assignOwnRider(orderId: string, rider: OwnRiderRequest) {
+  const o = await orderForDelivery(orderId);
+  if (o?.type !== 'delivery' || !['ACCEPTED', 'RIDER_ASSIGNED', 'READY'].includes(o.status)) {
+    throw new DomainError('INVALID_TRANSITION', 'An own rider can only take a delivery order before pickup');
+  }
+  await cancelForOrder(orderId, 'OWN_RIDER');
+  const attempt = (await db().select({ id: jobs.id }).from(jobs).where(eq(jobs.orderId, orderId))).length + 1;
+  const riderPhoneMasked = `${rider.riderPhone.slice(0, 3)}******${rider.riderPhone.slice(-4)}`;
+  await db().insert(jobs).values({ id: uuidv7(), brandId: o.brandId, orderId, outletId: o.outletId, partner: 'own', attempt, status: 'assigned', riderName: rider.riderName, riderPhoneMasked });
+  await applyDeliveryUpdate(orderId, 'assigned');
+  await emit('delivery.update', orderId, { orderId, status: 'assigned', rider: { name: rider.riderName, phoneMasked: riderPhoneMasked }, location: null, etaDropAt: null, trackingUrl: null });
+  return (await deliveryFor([orderId])).get(orderId)!;
+}
 
 defineHandler<P>('delivery.book', RETRIES.delivery, (p) => withBrand(p.brandId, () => book(p.orderId)));
 defineHandler<JobP & { n: number }>('delivery.poll', RETRIES.delivery, (p) => withBrand(p.brandId, () => poll(p.jobId, p.n)));
@@ -147,3 +175,11 @@ subscribe('order.accepted', 'delivery.schedule-booking', async (e) => {
 });
 subscribe<{ reason: string | null }>('order.cancelled', 'delivery.cancel-job', (e) =>
   withBrand(e.brandId!, () => cancelForOrder(e.aggregateId, e.payload.reason ?? 'ORDER_CANCELLED')));
+
+// Own-rider jobs follow the order, since no partner reports on them.
+for (const [event, status] of [['order.picked_up', 'picked_up'], ['order.delivered', 'delivered']] as const) {
+  subscribe(event, `delivery.own-${status}`, (e) => withBrand(e.brandId!, async () => {
+    await db().update(jobs).set({ status, updatedAt: new Date() })
+      .where(and(eq(jobs.orderId, e.aggregateId), eq(jobs.partner, 'own'), inArray(jobs.status, ACTIVE)));
+  }));
+}

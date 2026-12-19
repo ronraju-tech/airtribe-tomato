@@ -1,10 +1,10 @@
 import { StaffLogin } from '@airtribe/ui/login';
-import { Button, Card, ErrorText, Select, Shell, rupees } from '@airtribe/ui';
+import { Button, Card, ErrorText, Field, Select, Shell, rupees } from '@airtribe/ui';
 import type { Schemas } from '@airtribe/api-client';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { io } from 'socket.io-client';
 import { api, getSession, message, onSession, refresh, setSession } from './api.js';
-import { type Order, PREP_TIMES, REJECT_REASONS, actionsFor, endOfServiceDay, minutesAgo } from './orders.js';
+import { type Order, PREP_TIMES, REJECT_REASONS, actionsFor, endOfServiceDay, minutesAgo, needsOwnRider } from './orders.js';
 
 type Menu = Schemas['Menu'];
 const BRAND_ROLES = ['platform_admin', 'brand_owner', 'brand_manager'];
@@ -95,7 +95,7 @@ function Orders({ outletId }: { outletId: string }) {
     const socket = io(API_ORIGIN, { path: '/rt', transports: ['websocket'], auth: (cb) => cb({ token: getSession()?.accessToken }) });
     socket.on('connect', () => socket.emit('join', { outletId }));
     socket.on('connect_error', () => { void refresh(); }); // likely an expired token; the auth callback reads the new one on retry
-    for (const ev of ['order.new', 'order.updated', 'order.cancelled']) socket.on(ev, () => void load());
+    for (const ev of ['order.new', 'order.updated', 'order.cancelled', 'delivery.exhausted']) socket.on(ev, () => void load());
     socket.on('outlet.status', () => void loadMenu());
     return () => { clearInterval(poll); socket.close(); };
   }, [outletId, load, loadMenu]);
@@ -120,6 +120,9 @@ function Orders({ outletId }: { outletId: string }) {
         {!sound && <Button onClick={() => setSound(true)}>Enable sound alerts</Button>}
       </div>
       <ErrorText error={error} />
+      {orders.filter(needsOwnRider).map((o) => (
+        <p key={o.id} role="alert" className="banner">No delivery partner took order #{o.number}. Send your own rider from its card below.</p>
+      ))}
       {orders.length === 0 ? <p>No open orders.</p> : (
         <div className="inbox">{orders.map((o) => <OrderCard key={o.id} order={o} outletId={outletId} onDone={load} />)}</div>
       )}
@@ -132,6 +135,7 @@ function OrderCard({ order: o, outletId, onDone }: { order: Order; outletId: str
   const [reason, setReason] = useState<keyof typeof REJECT_REASONS | ''>('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [rider, setRider] = useState({ riderName: '', riderPhone: '+91' });
   const path = { outletId, orderId: o.id };
 
   async function act(run: () => Promise<{ error?: unknown }>) {
@@ -154,6 +158,9 @@ function OrderCard({ order: o, outletId, onDone }: { order: Order; outletId: str
       </p>
       <ul>{o.items.map((it, i) => <li key={i}>{it.qty} × {it.name}{it.modifiers.length > 0 && ` (${it.modifiers.join(', ')})`}</li>)}</ul>
       {o.customerNote && <p className="note">{o.customerNote}</p>}
+      {o.delivery && o.delivery.status !== 'cancelled' && o.delivery.status !== 'failed' && (
+        <p>Rider: {o.delivery.riderName ? `${o.delivery.riderName} ${o.delivery.riderPhoneMasked ?? ''}` : 'looking for a rider'}{o.delivery.partner === 'own' ? ' (own rider)' : ''}</p>
+      )}
       {o.prepTimeMin && o.acceptedAt && <p>Prep {o.prepTimeMin} min, accepted {minutesAgo(o.acceptedAt)} min ago</p>}
       <ErrorText error={error} />
       {actions.includes('accept') && (
@@ -175,6 +182,14 @@ function OrderCard({ order: o, outletId, onDone }: { order: Order; outletId: str
       )}
       {actions.includes('ready') && <Button disabled={busy} onClick={() => void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/ready', { params: { path }, body: { version: o.version } }))}>Mark ready</Button>}
       {actions.includes('handover') && <Button disabled={busy} onClick={() => void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/handover', { params: { path }, body: { version: o.version } }))}>Handed over</Button>}
+      {actions.includes('delivered') && <Button disabled={busy} onClick={() => void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/delivered', { params: { path }, body: { version: o.version } }))}>Delivered</Button>}
+      {actions.includes('own-rider') && (
+        <form className="row" onSubmit={(e) => { e.preventDefault(); void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/own-rider', { params: { path }, body: rider })); }}>
+          <Field label="Own rider name" value={rider.riderName} onChange={(e) => setRider({ ...rider, riderName: e.target.value })} required />
+          <Field label="Rider phone" type="tel" value={rider.riderPhone} onChange={(e) => setRider({ ...rider, riderPhone: e.target.value })} pattern="\+91[6-9][0-9]{9}" required />
+          <Button variant="secondary" disabled={busy}>Send own rider</Button>
+        </form>
+      )}
     </article>
   );
 }

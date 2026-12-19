@@ -1,18 +1,27 @@
-import type { ConsoleOrder, ConsoleOrderDetail } from '@airtribe/contracts';
+import type { ConsoleOrder, ConsoleOrderDetail, OrderDelivery } from '@airtribe/contracts';
 import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import { getCustomer } from '../crm/crm.public.js';
+import { getOutlet } from '../outlets/outlets.public.js';
 import { db, DomainError } from '../platform/platform.public.js';
+import { deliveryFor } from './delivery.js';
 import { TERMINAL } from './domain/machine.js';
 import { orderEvents, orderItems, orders, type OrderRow } from './schema.js';
 
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 
 async function withItems(rows: OrderRow[]): Promise<ConsoleOrder[]> {
-  const lines = rows.length ? await db().select().from(orderItems).where(inArray(orderItems.orderId, rows.map((o) => o.id))) : [];
+  const ids = rows.map((o) => o.id);
+  // One after another: inside withBrand these share one connection.
+  const lines = ids.length ? await db().select().from(orderItems).where(inArray(orderItems.orderId, ids)) : [];
+  const deliveries = await deliveryFor(ids);
+  const modes = new Map<string, string>();
+  for (const id of new Set(rows.map((o) => o.outletId))) modes.set(id, (await getOutlet(id)).deliveryMode);
   return rows.map((o) => ({
     id: o.id, number: o.number, type: o.type, status: o.status, paymentMethod: o.paymentMethod, totalPaise: o.totalPaise,
     createdAt: o.createdAt.toISOString(), acceptedAt: iso(o.acceptedAt), readyAt: iso(o.readyAt), prepTimeMin: o.prepTimeMin,
     customerNote: o.customerNote, version: o.version,
+    delivery: deliveries.get(o.id) ?? null,
+    ownRider: o.type === 'delivery' && (modes.get(o.outletId) === 'own' || isOwnRider(deliveries.get(o.id))),
     items: lines.filter((l) => l.orderId === o.id).map((l) => ({ name: l.name, qty: l.qty, modifiers: l.modifiers.map((m) => m.name) })),
   }));
 }
@@ -23,6 +32,8 @@ export async function outletOrder(outletId: string, orderId: string) {
   if (!o) throw new DomainError('NOT_FOUND', 'Order not found');
   return o;
 }
+
+const isOwnRider = (d: OrderDelivery | undefined) => d?.partner === 'own' && ['assigned', 'picked_up'].includes(d.status);
 
 export const consoleOrder = async (o: OrderRow) => (await withItems([o]))[0]!;
 
