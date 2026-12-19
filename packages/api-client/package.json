@@ -9,7 +9,7 @@
     ".": "./dist/index.js"
   },
   "scripts": {
-    "generate": "openapi-typescript ../contracts/openapi.json -o src/schema.d.ts",
+    "generate": "openapi-typescript ../contracts/openapi.json -o src/schema.d.ts --default-non-nullable false",
     "build": "tsc && cp src/schema.d.ts dist/",
     "typecheck": "tsc --noEmit"
   },

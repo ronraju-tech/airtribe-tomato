@@ -18,7 +18,11 @@ function path(method: RouteConfig['method'], p: string, opts: { summary: string;
     path: `/v1${p}`,
     summary: opts.summary,
     ...(opts.auth ? { security: [{ bearer: [] }] } : {}),
-    request: opts.body ? { body: json(opts.body) } : undefined,
+    request: {
+      ...(opts.body ? { body: json(opts.body) } : {}),
+      // Every {name} in the path is a uuid path parameter.
+      ...(p.includes('{') ? { params: z.object(Object.fromEntries([...p.matchAll(/\{(\w+)\}/g)].map((m) => [m[1]!, z.uuid()]))) } : {}),
+    },
     responses: { [opts.status ?? 200]: opts.ok ? { description: 'OK', ...json(opts.ok) } : { description: 'No content' }, ...errors },
   });
 }
