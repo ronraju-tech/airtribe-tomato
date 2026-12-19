@@ -1,7 +1,7 @@
 import type { Schemas } from '@airtribe/api-client';
 import { Button, Card, ErrorText, Field, Select } from '@airtribe/ui';
 import { type FormEvent, useEffect, useState } from 'react';
-import { api, message } from '../api.js';
+import { api, enterBrand, message } from '../api.js';
 
 type AdminBrand = Schemas['AdminBrand'];
 
@@ -19,6 +19,12 @@ export function PlatformBrands() {
     if (error) return setError(message(error));
     setForm({ slug: '', name: '', plan: 'starter', orderPrefix: '' });
     await load();
+  }
+  async function enter(b: AdminBrand) {
+    const reason = prompt(`Why are you entering ${b.name}? This is logged.`)?.trim();
+    if (!reason) return;
+    const { data, error } = await api.POST('/v1/platform/impersonate', { body: { brandId: b.id, reason } });
+    if (data) enterBrand(data.accessToken); else setError(message(error));
   }
   async function status(id: string, status: AdminBrand['status']) {
     const { error } = await api.PUT('/v1/platform/brands/{brandId}/status', { params: { path: { brandId: id } }, body: { status } });
@@ -47,9 +53,12 @@ export function PlatformBrands() {
             {brands.map((b) => (
               <tr key={b.id}>
                 <td>{b.name}</td><td>{b.slug}</td><td>{b.plan}</td><td>{b.status}</td>
-                <td>{b.status === 'live'
+                <td className="row">
+                  <Button variant="secondary" onClick={() => void enter(b)}>Enter as support</Button>
+                  {b.status === 'live'
                   ? <Button variant="danger" onClick={() => status(b.id, 'suspended')}>Suspend</Button>
-                  : <Button variant="secondary" onClick={() => status(b.id, 'live')}>Make live</Button>}</td>
+                  : <Button variant="secondary" onClick={() => status(b.id, 'live')}>Make live</Button>}
+                </td>
               </tr>
             ))}
           </tbody>

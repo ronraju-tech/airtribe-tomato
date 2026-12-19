@@ -15,3 +15,4 @@ export * from './delivery.js';
 export * from './staff.js';
 export * from './campaigns.js';
 export * from './reports.js';
+export * from './platform.js';

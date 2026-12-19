@@ -69,6 +69,11 @@ const CASES: Record<string, Check | string> = {
     await platformOnly(s, (t) => http().post(`/v1/platform/fake-3pl/jobs/${partnerJobId}/assign`).set(bearer(t)).send({}));
   },
   'PUT /v1/platform/brands/:brandId/flags': async (s) => platformOnly(s, (t) => http().put(`/v1/platform/brands/${s.b.id}/flags`).set(bearer(t)).send({ flags: { x: true } })),
+  'GET /v1/platform/stuck-orders': async (s) => platformOnly(s, (t) => http().get('/v1/platform/stuck-orders').set(bearer(t))),
+  'POST /v1/platform/orders/:orderId/force-status': async (s) => platformOnly(s, (t) => http().post(`/v1/platform/orders/${s.b.outletId}/force-status`).set(bearer(t)).send({ status: 'CANCELLED', reason: 'testing' }), 404),
+  'POST /v1/platform/impersonate': async (s) => platformOnly(s, (t) => http().post('/v1/platform/impersonate').set(bearer(t)).send({ brandId: s.b.id, reason: 'testing' })),
+  'GET /v1/platform/dead-jobs': async (s) => platformOnly(s, (t) => http().get('/v1/platform/dead-jobs').set(bearer(t))),
+  'POST /v1/platform/dead-jobs/:jobId/replay': async (s) => platformOnly(s, (t) => http().post('/v1/platform/dead-jobs/x/replay').set(bearer(t)), 404),
 
   // Catalogue and outlets (T14, T16 to T18): brand A's owner asking for brand B's rows gets 404 through RLS.
   'GET /v1/admin/outlets': async (s) => {
@@ -336,13 +341,16 @@ async function bCatalogue(s: Seed) {
 }
 
 /** Brand owner and outlet staff of brand A are refused; the platform admin is allowed. */
-async function platformOnly(s: Seed, call: (token: string) => request.Test) {
+/** Brand staff get 403; the platform admin gets through (adminStatus: what an unknown id answers). */
+async function platformOnly(s: Seed, call: (token: string) => request.Test, adminStatus?: number) {
   for (const email of [s.a.ownerEmail, `staff@${s.a.slug}.test`]) {
     const t = await staffToken(app, email);
     expect((await call(t.accessToken)).status).toBe(403);
   }
   const admin = await staffToken(app, s.adminEmail);
-  expect((await call(admin.accessToken)).status).toBeLessThan(300);
+  const status = (await call(admin.accessToken)).status;
+  if (adminStatus) expect(status).toBe(adminStatus);
+  else expect(status).toBeLessThan(300);
 }
 
 beforeAll(async () => { app = await startApp(); });
