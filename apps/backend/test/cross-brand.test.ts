@@ -74,6 +74,7 @@ const CASES: Record<string, Check | string> = {
   'POST /v1/platform/impersonate': async (s) => platformOnly(s, (t) => http().post('/v1/platform/impersonate').set(bearer(t)).send({ brandId: s.b.id, reason: 'testing' })),
   'GET /v1/platform/dead-jobs': async (s) => platformOnly(s, (t) => http().get('/v1/platform/dead-jobs').set(bearer(t))),
   'POST /v1/platform/dead-jobs/:jobId/replay': async (s) => platformOnly(s, (t) => http().post('/v1/platform/dead-jobs/x/replay').set(bearer(t)), 404),
+  'GET /v1/platform/reconciliation': async (s) => platformOnly(s, (t) => http().get('/v1/platform/reconciliation?date=2026-12-17').set(bearer(t))),
 
   // Catalogue and outlets (T14, T16 to T18): brand A's owner asking for brand B's rows gets 404 through RLS.
   'GET /v1/admin/outlets': async (s) => {

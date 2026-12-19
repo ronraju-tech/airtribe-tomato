@@ -14,3 +14,17 @@ export const ImpersonationToken = z.object({ accessToken: z.string(), expiresAt:
 export const DeadJob = z
   .object({ id: z.string(), handler: z.string(), attempts: z.number().int(), lastError: z.string().nullable(), deadAt: z.string() })
   .openapi('DeadJob');
+
+const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
+export const ReconciliationQuery = z.object({ date: Day });
+export const Reconciliation = z
+  .object({
+    date: z.string(),
+    lines: z.number().int(),
+    matched: z.number().int(),
+    settledPaise: z.number().int(),
+    feePaise: z.number().int(),
+    mismatches: z.array(z.object({ kind: z.string(), providerEntityId: z.string(), amountPaise: z.number().int(), reason: z.string(), brandName: z.string().nullable() })),
+    unsettled: z.array(z.object({ paymentId: Uuid, brandName: z.string(), orderId: Uuid, amountPaise: z.number().int(), capturedAt: z.string() })),
+  })
+  .openapi('Reconciliation');

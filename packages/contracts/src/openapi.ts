@@ -63,6 +63,7 @@ path('post', '/platform/orders/{orderId}/force-status', { summary: 'Support over
 path('post', '/platform/impersonate', { summary: 'A 30 minute brand manager token for support; audited', body: PL.ImpersonateRequest, ok: PL.ImpersonationToken, auth: true });
 path('get', '/platform/dead-jobs', { summary: 'Jobs that used up their retries', ok: z.object({ items: z.array(PL.DeadJob) }), auth: true });
 path('post', '/platform/dead-jobs/{jobId}/replay', { summary: 'Run a dead job again; audited', ok: null, status: 204, auth: true });
+path('get', '/platform/reconciliation', { summary: 'Gateway settlements for an IST day matched against our payments', query: PL.ReconciliationQuery, ok: PL.Reconciliation, auth: true });
 path('get', '/admin/outlets', { summary: 'List outlets', ok: Page(O.Outlet), auth: true });
 path('post', '/admin/outlets', { summary: 'Create an outlet', body: O.OutletInput, ok: O.Outlet, status: 201, auth: true });
 path('patch', '/admin/outlets/{outletId}', { summary: 'Update an outlet', body: O.OutletPatch, ok: O.Outlet, auth: true });

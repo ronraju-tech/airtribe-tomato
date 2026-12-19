@@ -996,6 +996,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gateway settlements for an IST day matched against our payments */
+        get: {
+            parameters: {
+                query: {
+                    date: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Reconciliation"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/outlets": {
         parameters: {
             query?: never;
@@ -4870,6 +4917,29 @@ export interface components {
             attempts: number;
             lastError: string | null;
             deadAt: string;
+        };
+        Reconciliation: {
+            date: string;
+            lines: number;
+            matched: number;
+            settledPaise: number;
+            feePaise: number;
+            mismatches: {
+                kind: string;
+                providerEntityId: string;
+                amountPaise: number;
+                reason: string;
+                brandName: string | null;
+            }[];
+            unsettled: {
+                /** Format: uuid */
+                paymentId: string;
+                brandName: string;
+                /** Format: uuid */
+                orderId: string;
+                amountPaise: number;
+                capturedAt: string;
+            }[];
         };
         Outlet: components["schemas"]["OutletInput"] & {
             /** Format: uuid */
