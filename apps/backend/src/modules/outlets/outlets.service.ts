@@ -35,11 +35,12 @@ export async function outletStatusNow(outletId: string, at = new Date()) {
  * Picks the outlet that delivers to a point (LLD 5.3): zones covering it, highest priority first, then nearest;
  * the first open one wins. Zones but no open outlet is OUTLET_CLOSED; no zone is NOT_SERVICEABLE.
  */
-export async function findServingOutlet(to: { lat: number; lng: number }, subtotalPaise = 0, at = new Date()) {
+export async function findServingOutlet(to: { lat: number; lng: number }, subtotalPaise = 0, at = new Date(), onlyOutletId?: string) {
   const { rows } = await db().execute<{ zone_id: string; outlet_id: string; fee_rule: any; min_order_paise: string }>(sql`
     select z.id as zone_id, z.outlet_id, z.fee_rule, z.min_order_paise
     from outlets.delivery_zones z join outlets.outlets o on o.id = z.outlet_id and o.archived_at is null
     where st_covers(z.area, st_setsrid(st_makepoint(${to.lng}, ${to.lat}), 4326)::geography)
+      and (${onlyOutletId ?? null}::uuid is null or z.outlet_id = ${onlyOutletId ?? null}::uuid)
     order by z.priority desc, st_distance(o.location, st_setsrid(st_makepoint(${to.lng}, ${to.lat}), 4326)::geography)`);
   if (!rows.length) throw new DomainError('NOT_SERVICEABLE', 'We do not deliver to this location yet');
   for (const z of rows) {
