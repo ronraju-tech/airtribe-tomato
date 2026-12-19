@@ -5,7 +5,7 @@ import { AccessRule, DomainError, type PipelineRequest, Zod } from '../platform/
 import { requestOtp, RESEND_IN_S, verifyOtp } from './otp.js';
 import { issueRefresh, revokeRefresh, rotateRefresh } from './refresh.js';
 import { config } from '../../config.js';
-import { checkStaffPassword, DEMO_STAFF_DOMAIN, staffGrant } from './staff.js';
+import { checkStaffPassword, DEMO_CUSTOMER_PHONE, DEMO_STAFF_DOMAIN, staffGrant } from './staff.js';
 import { signAccess } from './tokens.js';
 
 type CustomerOtp = { kind: 'customer'; phone: string; brandId: string };
@@ -17,7 +17,8 @@ export class AuthController {
   @HttpCode(200)
   @AccessRule({ brand: 'host', auth: 'none', limit: 'store' })
   async otp(@Req() req: PipelineRequest, @Body(new Zod(OtpRequest)) body: z.infer<typeof OtpRequest>) {
-    const requestId = await requestOtp<CustomerOtp>(body.phone, req.ip ?? 'unknown', { kind: 'customer', phone: body.phone, brandId: req.brandId! });
+    const demoOtp = body.phone === DEMO_CUSTOMER_PHONE ? config().DEMO_STAFF_OTP : undefined;
+    const requestId = await requestOtp<CustomerOtp>(body.phone, req.ip ?? 'unknown', { kind: 'customer', phone: body.phone, brandId: req.brandId! }, demoOtp);
     return { requestId, resendInS: RESEND_IN_S };
   }
 

@@ -1,14 +1,16 @@
+import type { Menu } from '@airtribe/contracts';
 import { storeGet } from './brand';
 
-/** The Menu contract of GET /v1/store/outlets/{id}/menu (LLD 5.7), minus modifier groups, which this site ignores for now. */
-export type MenuItem = { id: string; name: string; description: string | null; pricePaise: number; vegType: 'veg' | 'non_veg' | 'egg' | null; inStock: boolean };
-export type Menu = { outletId: string; outletStatus: 'open' | 'paused' | 'closed'; categories: { id: string | null; name: string; items: MenuItem[] }[] };
+export type { Menu };
+export type MenuItem = Menu['categories'][number]['items'][number];
 
-const item = (id: string, name: string, pricePaise: number, vegType: MenuItem['vegType'], description: string | null, inStock = true): MenuItem => ({ id, name, description, pricePaise, vegType, inStock });
+const item = (id: string, name: string, pricePaise: number, vegType: string, description: string | null, inStock = true): MenuItem =>
+  ({ id, name, description, pricePaise, vegType, inStock, photoKey: null, tags: [], modifierGroups: [] });
 
-// shortcut: hardcoded menu, replace with GET /v1/store/outlets/{id}/menu once the catalogue API ships (T16).
+/** Shown when no outlet is configured or the API is down; ordering is switched off then. */
 export const DEMO_MENU: Menu = {
   outletId: 'demo-outlet',
+  version: 0,
   outletStatus: 'open',
   categories: [
     { id: 'starters', name: 'Starters', items: [
@@ -34,7 +36,7 @@ export const DEMO_MENU: Menu = {
 
 /**
  * The outlet's live menu when STORE_OUTLET_ID is set and the API answers, else the demo menu.
- * shortcut: one outlet per deploy, pick it with POST /v1/store/serviceability from the customer's location when brands run several.
+ * Delivery orders still go to whichever outlet serves the address (POST /v1/store/serviceability at checkout).
  */
 export async function loadMenu(): Promise<{ menu: Menu; live: boolean }> {
   const outletId = process.env.STORE_OUTLET_ID;

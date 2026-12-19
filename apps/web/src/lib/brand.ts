@@ -1,5 +1,6 @@
 import type { PublicBrand } from '@airtribe/contracts';
 import { headers } from 'next/headers';
+import { brandHeaders } from './proxy';
 
 export const DEMO_BRAND: PublicBrand = { id: '00000000-0000-0000-0000-000000000000', slug: 'demo', name: 'Masala Zone (demo)', theme: { primaryColor: '#c2410c' }, codEnabled: true, features: [] };
 
@@ -11,11 +12,10 @@ export const DEMO_BRAND: PublicBrand = { id: '00000000-0000-0000-0000-0000000000
 export async function storeGet<T>(path: string): Promise<T | null> {
   const api = process.env.API_URL;
   if (!api) return null;
-  const brandId = process.env.STORE_BRAND_ID;
-  const h = brandId ? null : await headers();
+  const h = await headers();
   try {
     const res = await fetch(`${api}/v1/store${path}`, {
-      headers: brandId ? { 'x-brand-id': brandId } : { 'x-forwarded-host': h!.get('x-forwarded-host') ?? h!.get('host') ?? '' },
+      headers: brandHeaders(h.get('x-forwarded-host') ?? h.get('host')),
       next: { revalidate: 30 },
       signal: AbortSignal.timeout(5000),
     });

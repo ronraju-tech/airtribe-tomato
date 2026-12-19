@@ -1,18 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { quote, rupees } from './pricing.js';
+import { choiceProblem, lineKey, rupees } from './pricing.js';
+import { allowedPath } from './proxy.js';
 
-describe('quote', () => {
-  const lines = [{ itemId: 'a', name: 'A', unitPricePaise: 24900, qty: 2 }, { itemId: 'b', name: 'B', unitPricePaise: 6900, qty: 1 }];
-
-  it('adds packaging, tax and delivery', () => {
-    expect(quote(lines, 'delivery')).toEqual({ subtotalPaise: 56700, packagingPaise: 3000, deliveryFeePaise: 3000, taxPaise: 2985, totalPaise: 65685 });
+describe('cart helpers', () => {
+  it('keys a line by item and modifiers in any order', () => {
+    expect(lineKey('i', ['b', 'a'])).toBe(lineKey('i', ['a', 'b']));
+    expect(lineKey('i', [])).not.toBe(lineKey('i', ['a']));
   });
-  it('drops the delivery fee for pickup and for an empty cart', () => {
-    expect(quote(lines, 'pickup').deliveryFeePaise).toBe(0);
-    expect(quote([], 'delivery').totalPaise).toBe(0);
+  it('checks modifier min and max', () => {
+    const groups = [{ name: 'Spice level', minSelect: 1, maxSelect: 1, modifiers: [{ id: 'm' }, { id: 'h' }] }];
+    expect(choiceProblem(groups, [])).toBe('Choose one for Spice level');
+    expect(choiceProblem(groups, ['m', 'h'])).toBe('Choose at most 1 for Spice level');
+    expect(choiceProblem(groups, ['h'])).toBeNull();
   });
   it('formats rupees', () => {
     expect(rupees(65685)).toBe('₹656.85');
     expect(rupees(24900)).toBe('₹249');
+  });
+});
+
+describe('proxy allowlist', () => {
+  it('lets through store routes and customer login only', () => {
+    expect(allowedPath('store/quotes')).toBe(true);
+    expect(allowedPath('store/me/addresses/abc')).toBe(true);
+    expect(allowedPath('auth/verify')).toBe(true);
+    expect(allowedPath('auth/staff/login')).toBe(false);
+    expect(allowedPath('auth/refresh')).toBe(false);
+    expect(allowedPath('admin/brand')).toBe(false);
+    expect(allowedPath('store/../admin/brand')).toBe(false);
   });
 });

@@ -1,8 +1,9 @@
 import { loadBrand } from '../../lib/brand';
+import { loadMenu } from '../../lib/menu';
 import { CheckoutForm } from './checkout-form';
 
 export default async function CheckoutPage() {
-  const { brand } = await loadBrand();
-  const prefix = brand.slug.split('-').map((w) => w[0]).join('').toUpperCase().slice(0, 4) || 'OD';
-  return <CheckoutForm codEnabled={brand.codEnabled} prefix={prefix} />;
+  const [{ brand }, { menu, live }] = await Promise.all([loadBrand(), loadMenu()]);
+  if (!live) return <p className="panel">Ordering opens once this store&apos;s menu is connected.</p>;
+  return <CheckoutForm brandName={brand.name} codEnabled={brand.codEnabled} takeawayOutletId={menu.outletId} />;
 }

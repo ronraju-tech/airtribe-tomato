@@ -21,9 +21,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <Link href="/" className="logo">{brand.name}</Link>
             <span className="tag">Order online</span>
           </header>
-          <p className="demo" role="note">
-            Preview: checkout is simulated and no real order is placed{live ? '' : '. The brand is a demo because the API was not reachable'}.
-          </p>
+          {!live && <p className="demo" role="note">Preview: this is a demo brand because the store API could not be reached, so ordering is off.</p>}
           <main>{children}</main>
         </CartProvider>
       </body>
