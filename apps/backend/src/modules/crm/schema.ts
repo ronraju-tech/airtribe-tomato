@@ -70,3 +70,11 @@ export const addressCols = {
   lat: sql<number>`st_y(${addresses.location}::geometry)`.as('lat'),
   lng: sql<number>`st_x(${addresses.location}::geometry)`.as('lng'),
 };
+
+export const deviceTokens = pgSchema('crm').table('device_tokens', {
+  token: text('token').primaryKey(),
+  brandId: uuid('brand_id').notNull(),
+  customerId: uuid('customer_id'),
+  platform: text('platform').$type<'android' | 'ios' | 'web'>(),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+});

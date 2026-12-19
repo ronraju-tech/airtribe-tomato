@@ -2749,6 +2749,53 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/store/me/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register a push token for the signed-in customer */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DeviceRegistration"];
+                };
+            };
+            responses: {
+                /** @description No content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/store/me/addresses": {
         parameters: {
             query?: never;
@@ -3578,6 +3625,11 @@ export interface components {
             /** Format: email */
             email?: string | null;
             marketingConsent?: boolean;
+        };
+        DeviceRegistration: {
+            token: string;
+            /** @enum {string} */
+            platform: "android" | "ios" | "web";
         };
         Address: {
             /** Format: uuid */
