@@ -27,6 +27,8 @@ const Env = z.object({
   GOOGLE_MAPS_API_KEY: z.string().optional(),
   /** Vercel Blob store token, added by the Blob integration. Item photo uploads are refused without it. */
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
+  /** Store requests a minute per client IP. Raise it only on the environment a load test runs against. */
+  STORE_RATE_LIMIT: z.coerce.number().int().positive().default(120),
   SENTRY_DSN: z.string().optional(),
   LOG_LEVEL: z.string().default('info'),
 });
