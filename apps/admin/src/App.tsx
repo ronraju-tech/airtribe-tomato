@@ -1,0 +1,43 @@
+import { Shell } from '@airtribe/ui';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { api, getSession, onSession, refresh, setSession } from './api.js';
+import { Login } from './pages/Login.js';
+import { Menu } from './pages/Menu.js';
+import { OutletDetail } from './pages/OutletDetail.js';
+import { Outlets } from './pages/Outlets.js';
+import { PlatformBrands } from './pages/PlatformBrands.js';
+
+const useHash = () => {
+  const [hash, setHash] = useState(location.hash || '#/');
+  useEffect(() => { const f = () => setHash(location.hash || '#/'); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  return hash;
+};
+
+export function App() {
+  const session = useSyncExternalStore(onSession, getSession);
+  const [restoring, setRestoring] = useState(true);
+  const hash = useHash();
+  useEffect(() => { void refresh().finally(() => setRestoring(false)); }, []);
+
+  if (restoring) return <p style={{ padding: '2rem' }}>Loading…</p>;
+  if (!session) return <Login />;
+
+  const signOut = () => { void api.POST('/v1/auth/logout', { body: { refreshToken: session.refreshToken } }); setSession(null); };
+  const platform = session.roles.includes('platform_admin');
+  const brandStaff = !!session.brandId && session.roles.some((r) => ['brand_owner', 'brand_manager', 'platform_admin'].includes(r));
+  const nav = [
+    ...(brandStaff ? [{ href: '#/menu', label: 'Menu' }, { href: '#/outlets', label: 'Outlets' }] : []),
+    ...(platform ? [{ href: '#/platform/brands', label: 'Brands (platform)' }] : []),
+  ];
+
+  const outlet = hash.match(/^#\/outlets\/([0-9a-f-]{36})$/)?.[1];
+  let page;
+  if (brandStaff && hash.startsWith('#/menu')) page = <Menu />;
+  else if (brandStaff && outlet) page = <OutletDetail id={outlet} />;
+  else if (brandStaff && hash.startsWith('#/outlets')) page = <Outlets />;
+  else if (platform && hash.startsWith('#/platform/brands')) page = <PlatformBrands />;
+  else if (nav[0]) { location.hash = nav[0].href; return null; }
+  else page = <p>Your account has no admin access. Outlet staff use the outlet console.</p>;
+
+  return <Shell brand="Restaurant admin" nav={nav} current={hash} onSignOut={signOut}>{page}</Shell>;
+}

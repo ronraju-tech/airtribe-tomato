@@ -513,7 +513,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    brandId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -563,7 +565,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    brandId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -614,7 +618,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    brandId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -749,7 +755,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    outletId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -793,7 +801,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    outletId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -841,7 +851,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    outletId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -875,7 +887,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    outletId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -925,7 +939,10 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    outletId: string;
+                    zoneId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -966,7 +983,10 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    outletId: string;
+                    itemId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -1098,7 +1118,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    categoryId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -1128,7 +1150,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    categoryId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -1255,7 +1279,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    itemId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -1285,7 +1311,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    itemId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -1330,7 +1358,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    itemId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -1378,7 +1408,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    itemId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -1427,7 +1459,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    itemId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -1606,7 +1640,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    outletId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -1660,7 +1696,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    outletId: string;
+                };
                 cookie?: never;
             };
             requestBody?: {
@@ -1752,7 +1790,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    outletId: string;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -1989,18 +2029,18 @@ export interface components {
             gstin: string;
             fssaiNo: string;
             /** @default 20 */
-            prepTimeDefaultMin: number;
+            prepTimeDefaultMin?: number;
             /**
              * @default 3pl
              * @enum {string}
              */
-            deliveryMode: "3pl" | "own";
+            deliveryMode?: "3pl" | "own";
             primaryPartner?: string | null;
             fallbackPartner?: string | null;
             /** @default 300 */
-            riderAssignTimeoutS: number;
+            riderAssignTimeoutS?: number;
             /** @default true */
-            codEnabled: boolean;
+            codEnabled?: boolean;
         };
         OutletPatch: {
             name?: string;
@@ -2042,20 +2082,20 @@ export interface components {
         FeeRule: {
             basePaise: number;
             /** @default 0 */
-            perKmPaise: number;
+            perKmPaise?: number;
             /** @default 0 */
-            includedKm: number;
+            includedKm?: number;
             /** @default null */
-            freeAbovePaise: number | null;
+            freeAbovePaise?: number | null;
         };
         ZoneInput: {
             name?: string | null;
             area: components["schemas"]["Polygon"];
             feeRule: components["schemas"]["FeeRule"];
             /** @default 0 */
-            minOrderPaise: number;
+            minOrderPaise?: number;
             /** @default 0 */
-            priority: number;
+            priority?: number;
         };
         OutletItemOverride: {
             priceOverridePaise: number | null;
@@ -2068,7 +2108,7 @@ export interface components {
         CategoryInput: {
             name: string;
             /** @default 0 */
-            sort: number;
+            sort?: number;
         };
         CategoryPatch: {
             name?: string;
@@ -2087,15 +2127,15 @@ export interface components {
             description?: string | null;
             basePricePaise: number;
             /** @default 500 */
-            taxRateBp: number;
+            taxRateBp?: number;
             /** @default 0 */
-            packagingPaise: number;
+            packagingPaise?: number;
             /** @enum {string|null} */
             vegType?: "veg" | "non_veg" | "egg" | null;
             /** @default [] */
-            tags: string[];
+            tags?: string[];
             /** @default 0 */
-            sort: number;
+            sort?: number;
         };
         ItemPatch: {
             /** Format: uuid */
@@ -2136,9 +2176,9 @@ export interface components {
         ModifierGroupInput: {
             name: string;
             /** @default 0 */
-            minSelect: number;
+            minSelect?: number;
             /** @default 1 */
-            maxSelect: number;
+            maxSelect?: number;
         };
         Modifier: components["schemas"]["ModifierInput"] & {
             /** Format: uuid */
@@ -2149,9 +2189,9 @@ export interface components {
             groupId: string;
             name: string;
             /** @default 0 */
-            pricePaise: number;
+            pricePaise?: number;
             /** @default 0 */
-            sort: number;
+            sort?: number;
         };
         OutletStatusInput: {
             /** @enum {string} */
@@ -2161,14 +2201,14 @@ export interface components {
         };
         StockUpdate: {
             /** @default [] */
-            items: {
+            items?: {
                 /** Format: uuid */
                 itemId: string;
                 /** Format: date-time */
                 outOfStockUntil: string | null;
             }[];
             /** @default [] */
-            modifiers: {
+            modifiers?: {
                 /** Format: uuid */
                 modifierId: string;
                 /** Format: date-time */

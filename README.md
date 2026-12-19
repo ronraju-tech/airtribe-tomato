@@ -8,7 +8,7 @@ design: one pnpm + Turborepo monorepo, a NestJS modular monolith that runs as `M
 apps/backend        NestJS API and worker (modules under src/modules, one facade each: *.public.ts)
 apps/web            Next.js customer site (Phase 3)
 apps/console        Outlet console PWA (Phase 4)
-apps/admin          Brand and platform admin (Phase 2)
+apps/admin          Vite + React brand and platform admin (Phase 2)
 apps/mobile         Expo app, built per brand (Phase 6)
 packages/contracts  Zod schemas, OpenAPI generator, event envelope
 packages/api-client Typed client generated from the OpenAPI file
@@ -30,6 +30,8 @@ MODE=worker node --env-file=.env dist/main.js
 ```
 
 Staff logins from the seed use the password `password123`; OTPs go to a fake SMS provider that logs them in development.
+
+Admin app: `pnpm --filter @airtribe/admin dev` serves it on http://localhost:5174 and proxies `/v1` to the API on :3000. Sign in as `owner@masala-zone.test` (brand) or `admin@platform.test` (platform).
 
 ## Tests
 

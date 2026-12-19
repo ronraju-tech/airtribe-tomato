@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["bom1"],
+  "framework": "vite",
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
+  "buildCommand": "cd ../.. && pnpm turbo run build --filter=@airtribe/admin",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/v1/:path*", "destination": "https://airtribe-api.vercel.app/v1/:path*" }]
+}
