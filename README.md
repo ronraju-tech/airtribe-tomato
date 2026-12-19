@@ -31,6 +31,18 @@ MODE=worker node --env-file=.env dist/main.js
 
 Staff logins from the seed use the password `password123`; OTPs go to a fake SMS provider that logs them in development.
 
+### Demo data
+
+`SEED_STAFF_PASSWORD=<pick one> node --env-file=.env dist/demo-seed.js` adds three made-up brands (Spice Route Kitchen,
+Bun & Patty Co., Dosa Daily) with seven outlets in Bengaluru, Mumbai and Pune, hours, delivery zones, full menus with
+modifiers, and staff: `admin@demo.airtribe.test`, `owner.<brand slug>@demo.airtribe.test` and
+`manager.<brand slug>.<outlet>@demo.airtribe.test`. Ids are fixed, so re-running updates the same rows; the data lives in
+`apps/backend/src/demo-data.ts`. Storefronts: `spice-route.localhost`, `bun-patty.localhost`, `dosa-daily.localhost`.
+
+Staging: run the **Seed demo data** workflow from the Actions tab (repo secret `SEED_STAFF_PASSWORD` sets the staff password).
+SMS is not wired up yet, so set `DEMO_STAFF_OTP` (any 6 digits) on the staging API to sign in to the demo accounts with that
+code. It only ever applies to `@demo.airtribe.test` accounts; never set it in production.
+
 Admin app: `pnpm --filter @airtribe/admin dev` serves it on http://localhost:5174 and proxies `/v1` to the API on :3000. Sign in as `owner@masala-zone.test` (brand) or `admin@platform.test` (platform).
 
 ## Tests

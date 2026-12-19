@@ -1,0 +1,34 @@
+name: Seed demo data
+# Run from the Actions tab after "Migrate database". Upserts the demo brands, outlets, menus and staff from
+# apps/backend/src/demo-data.ts; safe to run again. Uses the same secrets as the migrate workflow, plus
+# SEED_STAFF_PASSWORD (optional): the password for every demo staff account. Without it, staff passwords stay as they were.
+on:
+  workflow_dispatch:
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=@airtribe/backend
+      - run: node apps/backend/dist/migrate.js
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          APP_USER_PASSWORD: ${{ secrets.APP_USER_PASSWORD }}
+          APP_PLATFORM_PASSWORD: ${{ secrets.APP_PLATFORM_PASSWORD }}
+      # The seed writes as app_platform (bypasses RLS), on the same host as the owner URL.
+      - name: Seed
+        run: |
+          url=$(node -e 'const u = new URL(process.env.MIGRATION_DATABASE_URL); u.username = "app_platform"; u.password = process.env.APP_PLATFORM_PASSWORD; console.log(u.toString())')
+          echo "::add-mask::$url"
+          DATABASE_URL="$url" DATABASE_URL_PLATFORM="$url" node apps/backend/dist/demo-seed.js
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          APP_PLATFORM_PASSWORD: ${{ secrets.APP_PLATFORM_PASSWORD }}
+          SEED_STAFF_PASSWORD: ${{ secrets.SEED_STAFF_PASSWORD }}

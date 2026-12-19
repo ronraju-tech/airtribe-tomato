@@ -4,7 +4,8 @@ import { findOrCreateCustomer } from '../crm/crm.public.js';
 import { AccessRule, DomainError, type PipelineRequest, Zod } from '../platform/platform.public.js';
 import { requestOtp, RESEND_IN_S, verifyOtp } from './otp.js';
 import { issueRefresh, revokeRefresh, rotateRefresh } from './refresh.js';
-import { checkStaffPassword, staffGrant } from './staff.js';
+import { config } from '../../config.js';
+import { checkStaffPassword, DEMO_STAFF_DOMAIN, staffGrant } from './staff.js';
 import { signAccess } from './tokens.js';
 
 type CustomerOtp = { kind: 'customer'; phone: string; brandId: string };
@@ -37,8 +38,9 @@ export class AuthController {
   @HttpCode(200)
   @AccessRule({ brand: 'none', auth: 'none', limit: 'store' })
   async staffLogin(@Req() req: PipelineRequest, @Body(new Zod(StaffLoginRequest)) body: z.infer<typeof StaffLoginRequest>) {
-    const { staffId, phone } = await checkStaffPassword(body, body.password);
-    const requestId = await requestOtp<StaffOtp>(phone, req.ip ?? 'unknown', { kind: 'staff', staffId });
+    const { staffId, phone, email } = await checkStaffPassword(body, body.password);
+    const demoOtp = email?.endsWith(DEMO_STAFF_DOMAIN) ? config().DEMO_STAFF_OTP : undefined;
+    const requestId = await requestOtp<StaffOtp>(phone, req.ip ?? 'unknown', { kind: 'staff', staffId }, demoOtp);
     return { requestId, otpRequired: true as const };
   }
 

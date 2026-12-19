@@ -14,13 +14,13 @@ const hash = (requestId: string, otp: string) => createHmac('sha256', config().O
 
 /**
  * Sends a 6-digit OTP (LLD 4.2): stored as an HMAC for 5 minutes, at most 5 tries.
- * Limits: 3 per phone per 10 minutes, 10 per IP per hour.
+ * Limits: 3 per phone per 10 minutes, 10 per IP per hour. fixedOtp replaces the random code (demo accounts only).
  */
-export async function requestOtp<T>(phone: string, ip: string, data: T): Promise<string> {
+export async function requestOtp<T>(phone: string, ip: string, data: T, fixedOtp?: string): Promise<string> {
   await rateLimit(`otp:phone:${phone}`, 3, 600);
   await rateLimit(`otp:ip:${ip}`, 10, 3600);
   const requestId = uuidv7();
-  const otp = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  const otp = fixedOtp ?? String(randomInt(0, 1_000_000)).padStart(6, '0');
   await redis().set(key(requestId), JSON.stringify({ hash: hash(requestId, otp), tries: 0, data } satisfies Pending<T>), 'EX', TTL_S);
   await sendOtp(phone, otp);
   return requestId;
