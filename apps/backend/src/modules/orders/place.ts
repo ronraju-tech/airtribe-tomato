@@ -8,6 +8,7 @@ import { ctx, db, DomainError, emit } from '../platform/platform.public.js';
 import { useQuote } from '../pricing/pricing.public.js';
 import { getBrandSettings, nextOrderNumber } from '../tenant/tenant.public.js';
 import { orderEvents, orderItems, orders } from './schema.js';
+import { schedulePaymentTimer } from './timers.js';
 
 /**
  * PlaceOrder (LLD 5.3), in the request transaction behind the Idempotency-Key: verify and spend the quote,
@@ -61,6 +62,6 @@ export async function placeOrder(req: z.infer<typeof PlaceOrderRequest>, custome
   // shortcut: platform fee as a brand setting (basis points, default 0) until the fee model is settled (HLD open question 1).
   const feeBp = Number((await getBrandSettings(brandId)).platformFeeBp ?? 0);
   const payment = await startPayment({ brandId, orderId: id, amountPaise: priced.totalPaise, linkedAccountId: gatewayAccountId, platformFeePaise: Math.round((priced.totalPaise * feeBp) / 10_000) });
-  // shortcut: the 15 minute payment timer arrives with T29; until then unpaid orders stay PENDING_PAYMENT.
+  await schedulePaymentTimer(id, brandId, now);
   return { orderId: id, number, status, payment };
 }

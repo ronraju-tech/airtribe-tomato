@@ -117,7 +117,13 @@ export async function cleanup() {
   await platformDb().execute(sql`delete from platform.jobs where done_at < now() - interval '7 days'`);
 }
 
-/** Worker loop: relay every 200 ms, run due jobs, clean up hourly. Resolves when stop() is called. */
+const periodic: { name: string; everyMs: number; run: () => Promise<unknown>; last: number }[] = [];
+/** Registers work the worker runs every `everyMs` (sweepers). Each worker runs it, so it must be idempotent. */
+export function every(name: string, everyMs: number, run: () => Promise<unknown>) {
+  periodic.push({ name, everyMs, run, last: 0 });
+}
+
+/** Worker loop: relay every 200 ms, run due jobs and periodic sweeps, clean up hourly. Resolves when stop() is called. */
 export function startWorker(intervalMs = 200) {
   let running = true;
   let lastCleanup = 0;
@@ -127,6 +133,10 @@ export function startWorker(intervalMs = 200) {
         const relayed = await relayOutbox();
         const ran = await runDueJobs();
         if (Date.now() - lastCleanup > 3_600_000) { await cleanup(); lastCleanup = Date.now(); }
+        for (const p of periodic.filter((x) => Date.now() - x.last >= x.everyMs)) {
+          p.last = Date.now();
+          await p.run().catch((e: unknown) => logger.error({ err: e, task: p.name }, 'periodic task failed'));
+        }
         if (!relayed && !ran) await new Promise((r) => setTimeout(r, intervalMs));
       } catch (e) {
         logger.error({ err: e }, 'worker loop error');
