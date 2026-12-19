@@ -3,9 +3,11 @@ import { sql } from 'drizzle-orm';
 import request from 'supertest';
 import { v4 as uuidv4, v7 as uuidv7 } from 'uuid';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { FakePayments, setPaymentProvider } from '../src/modules/payments/payments.public.js';
+import { transition } from '../src/modules/orders/orders.public.js';
+import { FakePayments, paymentProvider, setPaymentProvider } from '../src/modules/payments/payments.public.js';
+import { relayOutbox, runDueJobs } from '../src/modules/platform/jobs.js';
 import { ProviderError } from '../src/modules/platform/errors.js';
-import { platformDb } from '../src/modules/platform/db.js';
+import { platformDb, withBrand } from '../src/modules/platform/db.js';
 import type { Seed } from '../src/seed.js';
 import { customerToken, resetData, staffToken, startApp, stopApp } from './harness.js';
 
@@ -86,5 +88,51 @@ describe('place order', () => {
     const q = (await as(http().post('/v1/store/quotes')).send({ outletId: s.a.outletId, type: 'delivery', deliverTo: s.a.location, items: [{ itemId: item, qty: 1 }] }).expect(200)).body;
     expect((await place(q)).body.error.code).toBe('VALIDATION_FAILED');
     expect((await as(http().post('/v1/store/orders')).send({ quoteId: q.quoteId, signature: q.signature, paymentMethod: 'cod' })).status).toBe(400);
+  });
+});
+
+describe('payment capture', () => {
+  const fake = () => paymentProvider() as FakePayments;
+  const drain = async () => { await relayOutbox(); await runDueJobs(); };
+  const hook = (body: object, eventId = uuidv4()) => {
+    const raw = JSON.stringify(body);
+    return http().post('/v1/hooks/razorpay').set('Content-Type', 'application/json').set('X-Razorpay-Event-Id', eventId).set('X-Razorpay-Signature', fake().sign(raw)).send(raw);
+  };
+  const captured = (providerOrderId: string, amount: number) => ({ event: 'payment.captured', payload: { payment: { entity: { id: `pay_${uuidv4().slice(0, 8)}`, order_id: providerOrderId, amount, method: 'upi', status: 'captured' } } } });
+  const status = async (id: string) => (await rows(sql`select status from orders.orders where id = ${id}`))[0]!.status;
+
+  it('places the order on a verified checkout callback, once', async () => {
+    const o = (await place(await quote()).expect(201)).body;
+    const body = { razorpayOrderId: o.payment.providerOrderId, razorpayPaymentId: 'pay_1', signature: fake().sign(`${o.payment.providerOrderId}|pay_1`) };
+    expect((await as(http().post(`/v1/store/orders/${o.orderId}/payment/verify`)).send({ ...body, signature: 'bad' })).body.error.code).toBe('VALIDATION_FAILED');
+    expect((await as(http().post(`/v1/store/orders/${o.orderId}/payment/verify`)).send(body).expect(200)).body).toEqual({ orderId: o.orderId, status: 'PLACED' });
+    await as(http().post(`/v1/store/orders/${o.orderId}/payment/verify`)).send(body).expect(200);
+    expect(await rows(sql`select type from platform.outbox where aggregate_id = ${o.orderId} order by id`)).toEqual([{ type: 'payment.captured' }, { type: 'order.placed' }]);
+  });
+
+  it('takes the webhook once, rejects bad signatures and places the order in the worker', async () => {
+    const o = (await place(await quote()).expect(201)).body;
+    expect((await http().post('/v1/hooks/razorpay').set('X-Razorpay-Signature', 'nope').send({ event: 'x' })).status).toBe(401);
+    const ev = captured(o.payment.providerOrderId, o.payment.amountPaise);
+    await hook(ev, 'evt_1').expect(200);
+    await hook(ev, 'evt_1').expect(200);
+    expect(await status(o.orderId)).toBe('PENDING_PAYMENT');
+    await drain();
+    expect(await status(o.orderId)).toBe('PLACED');
+    expect(await rows(sql`select status, method from payments.payments where order_id = ${o.orderId}`)).toEqual([{ status: 'captured', method: 'upi' }]);
+    expect(await rows(sql`select processed_at is not null as done from platform.webhook_inbox where event_id = 'evt_1'`)).toEqual([{ done: true }]);
+  });
+
+  it('does not place on a short payment and asks for a refund on a cancelled order', async () => {
+    const short = (await place(await quote()).expect(201)).body;
+    await hook(captured(short.payment.providerOrderId, 100)).expect(200);
+    const late = (await place(await quote()).expect(201)).body;
+    await withBrand(s.a.id, () => transition(late.orderId, 'customerCancel', { type: 'customer' }));
+    await hook(captured(late.payment.providerOrderId, late.payment.amountPaise)).expect(200);
+    await drain();
+    expect(await status(short.orderId)).toBe('PENDING_PAYMENT');
+    expect(await rows(sql`select type from platform.outbox where aggregate_id = ${short.orderId} and type = 'payment.mismatch'`)).toHaveLength(1);
+    expect(await status(late.orderId)).toBe('CANCELLED');
+    expect(await rows(sql`select type from platform.outbox where aggregate_id = ${late.orderId} and type = 'payment.refund_needed'`)).toHaveLength(1);
   });
 });

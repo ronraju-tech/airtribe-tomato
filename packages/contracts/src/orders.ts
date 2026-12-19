@@ -15,3 +15,9 @@ export const PlacedOrder = z
   })
   .openapi('PlacedOrder');
 export type PlacedOrder = z.infer<typeof PlacedOrder>;
+
+/** Razorpay Checkout success callback body (LLD 4.3). */
+export const PaymentVerifyRequest = z
+  .object({ razorpayOrderId: z.string().min(1).max(100), razorpayPaymentId: z.string().min(1).max(100), signature: z.string().min(1).max(200) })
+  .openapi('PaymentVerifyRequest');
+export const OrderStatusResponse = z.object({ orderId: Uuid, status: z.string() }).openapi('OrderStatusResponse');
