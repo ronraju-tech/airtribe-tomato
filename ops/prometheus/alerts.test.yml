@@ -1,0 +1,40 @@
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'airtribe_payment_success_ratio_10m', values: '0.95 0.80x12' }
+      - { series: 'airtribe_orders_stuck', values: '0 1x6' }
+      - { series: 'airtribe_circuit_open{vendor="shadowfax"}', values: '1x3' }
+      - { series: 'airtribe_outbox_lag_seconds', values: '5 45x3' }
+      - { series: 'airtribe_queue_oldest_job_age_seconds{handler="delivery.book"}', values: '10 300x3' }
+      - { series: 'airtribe_outlet_console_offline{outlet_id="o1",outlet="Indiranagar"}', values: '1x3' }
+      - { series: 'airtribe_dead_jobs', values: '0 0 1 1' }
+      - { series: 'up{job="airtribe-api"}', values: '1 0x6' }
+    alert_rule_test:
+      - { eval_time: 5m, alertname: PaymentSuccessLow, exp_alerts: [] }
+      - eval_time: 12m
+        alertname: PaymentSuccessLow
+        exp_alerts: [{ exp_labels: { severity: page }, exp_annotations: { summary: 'Payment success 80% over the last 10 minutes', runbook: docs/runbooks.md#paymentsuccesslow } }]
+      - { eval_time: 3m, alertname: OrderPastTimer, exp_alerts: [] }
+      - eval_time: 6m
+        alertname: OrderPastTimer
+        exp_alerts: [{ exp_labels: { severity: page }, exp_annotations: { summary: '1 order(s) past their expected time for 5 minutes', runbook: docs/runbooks.md#orderpasttimer } }]
+      - eval_time: 1m
+        alertname: PartnerCircuitOpen
+        exp_alerts: [{ exp_labels: { severity: page, vendor: shadowfax }, exp_annotations: { summary: 'Circuit open for shadowfax', runbook: docs/runbooks.md#partnercircuitopen } }]
+      - eval_time: 2m
+        alertname: OutboxLag
+        exp_alerts: [{ exp_labels: { severity: page }, exp_annotations: { summary: 'Oldest unpublished event is 45s old', runbook: docs/runbooks.md#outboxlag } }]
+      - eval_time: 2m
+        alertname: QueueJobAge
+        exp_alerts: [{ exp_labels: { severity: page, handler: delivery.book }, exp_annotations: { summary: 'delivery.book jobs waiting 5m 0s', runbook: docs/runbooks.md#queuejobage } }]
+      - eval_time: 1m
+        alertname: OutletConsoleOffline
+        exp_alerts: [{ exp_labels: { severity: page, outlet_id: o1, outlet: Indiranagar }, exp_annotations: { summary: 'Console offline for 5+ minutes at open outlet Indiranagar', runbook: docs/runbooks.md#outletconsoleoffline } }]
+      - eval_time: 3m
+        alertname: DeadJobs
+        exp_alerts: [{ exp_labels: { severity: ticket }, exp_annotations: { summary: 'A job used up its retries', runbook: docs/runbooks.md#deadjobs } }]
+      - eval_time: 6m
+        alertname: MetricsScrapeDown
+        exp_alerts: [{ exp_labels: { severity: page, job: airtribe-api }, exp_annotations: { summary: 'Grafana cannot scrape /v1/metrics, so the alerts above are blind', runbook: docs/runbooks.md#metricsscrapedown } }]

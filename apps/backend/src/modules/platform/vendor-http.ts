@@ -1,5 +1,6 @@
 import { ProviderError } from './errors.js';
 import { logger } from './logger.js';
+import { redis } from './redis.js';
 
 /*
  * The one HTTP wrapper every vendor adapter uses (LLD 6): timeout, retries with jittered backoff on network
@@ -11,6 +12,15 @@ import { logger } from './logger.js';
 const FAILS_TO_OPEN = 5;
 const FAIL_WINDOW_MS = 30_000;
 const OPEN_FOR_MS = 60_000;
+
+/** Redis hash vendor -> open-until (ms), so the metrics endpoint sees breakers opened in the worker. */
+export const CIRCUITS_KEY = 'circuits';
+
+/** Vendors whose breaker is open in any process right now. */
+export async function openCircuits(now = Date.now()) {
+  const all = await redis().hgetall(CIRCUITS_KEY);
+  return Object.entries(all).filter(([, until]) => Number(until) > now).map(([vendor]) => vendor);
+}
 
 type Breaker = { fails: number[]; openedAt: number | null };
 const breakers = new Map<string, Breaker>();
@@ -24,16 +34,20 @@ export function circuitOpen(vendor: string, now = Date.now()) {
 
 function record(vendor: string, ok: boolean, now = Date.now()) {
   const b = breaker(vendor);
-  if (ok) { b.fails = []; b.openedAt = null; return; }
+  if (ok) {
+    if (b.openedAt !== null) void redis().hdel(CIRCUITS_KEY, vendor).catch(() => undefined);
+    b.fails = []; b.openedAt = null; return;
+  }
   b.fails = [...b.fails.filter((t) => now - t < FAIL_WINDOW_MS), now];
   if (b.fails.length >= FAILS_TO_OPEN || b.openedAt !== null) {
     if (b.openedAt === null) logger.warn({ vendor }, 'vendor circuit opened');
     b.openedAt = now;
+    void redis().hset(CIRCUITS_KEY, vendor, String(now + OPEN_FOR_MS)).catch(() => undefined);
   }
 }
 
 /** Tests reset breakers between cases. */
-export const resetCircuits = () => breakers.clear();
+export const resetCircuits = () => { breakers.clear(); void redis().del(CIRCUITS_KEY).catch(() => undefined); };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

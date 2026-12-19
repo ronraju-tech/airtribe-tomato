@@ -4857,6 +4857,38 @@
         }
       }
     },
+    "/v1/metrics": {
+      "get": {
+        "summary": "Prometheus metrics; needs the METRICS_TOKEN bearer token",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Text",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/platform/stuck-orders": {
       "get": {
         "summary": "Open orders past their expected time, across brands",

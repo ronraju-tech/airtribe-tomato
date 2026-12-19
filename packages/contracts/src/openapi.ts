@@ -22,7 +22,7 @@ r.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer
 
 const json = (schema: z.ZodTypeAny) => ({ content: { 'application/json': { schema } } });
 const errors = { default: { description: 'Error', ...json(ErrorBody) } };
-function path(method: RouteConfig['method'], p: string, opts: { summary: string; body?: z.ZodTypeAny; query?: z.ZodObject; ok: z.ZodTypeAny | null | 'pdf'; status?: number; auth?: boolean }) {
+function path(method: RouteConfig['method'], p: string, opts: { summary: string; body?: z.ZodTypeAny; query?: z.ZodObject; ok: z.ZodTypeAny | null | 'pdf' | 'text'; status?: number; auth?: boolean }) {
   r.registerPath({
     method,
     path: `/v1${p}`,
@@ -36,6 +36,7 @@ function path(method: RouteConfig['method'], p: string, opts: { summary: string;
     },
     responses: {
       [opts.status ?? 200]: opts.ok === 'pdf' ? { description: 'PDF', content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } } }
+        : opts.ok === 'text' ? { description: 'Text', content: { 'text/plain': { schema: { type: 'string' } } } }
         : opts.ok ? { description: 'OK', ...json(opts.ok) } : { description: 'No content' },
       ...errors,
     },
@@ -58,6 +59,7 @@ path('post', '/platform/brands/{brandId}/domains', { summary: 'Add a host for a 
 path('get', '/platform/fake-3pl/jobs', { summary: 'Fake 3PL jobs, newest first', ok: z.object({ items: z.array(D.FakeDeliveryJob) }), auth: true });
 path('post', '/platform/fake-3pl/jobs/{partnerJobId}/{action}', { summary: 'Move a fake 3PL job: assign, arrive, pickup, deliver or fail', body: D.DriveFakeJob, ok: D.FakeDeliveryJob, auth: true });
 path('put', '/platform/brands/{brandId}/flags', { summary: 'Set feature flags', body: T.SetFlags, ok: T.SetFlags, auth: true });
+path('get', '/metrics', { summary: 'Prometheus metrics; needs the METRICS_TOKEN bearer token', ok: 'text', auth: true });
 path('get', '/platform/stuck-orders', { summary: 'Open orders past their expected time, across brands', ok: z.object({ items: z.array(PL.StuckOrder) }), auth: true });
 path('post', '/platform/orders/{orderId}/force-status', { summary: 'Support override with a reason; audited', body: PL.ForceStatusRequest, ok: z.object({ status: z.string() }), auth: true });
 path('post', '/platform/impersonate', { summary: 'A 30 minute brand manager token for support; audited', body: PL.ImpersonateRequest, ok: PL.ImpersonationToken, auth: true });
