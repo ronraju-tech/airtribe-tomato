@@ -1,4 +1,5 @@
 import { v7 as uuidv7 } from 'uuid';
+import type { SettlementLine } from './ports.js';
 import { hmacHex, RazorpayPayments } from './razorpay.js';
 
 /**
@@ -23,6 +24,12 @@ export class FakePayments extends RazorpayPayments {
   override async fetchPayment(providerOrderId: string) {
     const c = this.captured.get(providerOrderId);
     return { captured: !!c, providerPaymentId: c?.providerPaymentId ?? null, amountPaise: c?.amountPaise ?? 0 };
+  }
+
+  /** Settlement report lines by IST day; tests fill it in. */
+  readonly settlements = new Map<string, SettlementLine[]>();
+  override async fetchSettlements(date: string) {
+    return this.settlements.get(date) ?? [];
   }
 
   sign(data: string | Buffer) {

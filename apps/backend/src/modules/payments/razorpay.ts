@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { ProviderError, vendorFetch } from '../platform/platform.public.js';
-import type { PaymentEvent, PaymentProvider } from './ports.js';
+import type { PaymentEvent, PaymentProvider, SettlementLine } from './ports.js';
 
 export const hmacHex = (secret: string, data: string | Buffer) => createHmac('sha256', secret).update(data).digest('hex');
 export const sameHex = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -64,5 +64,16 @@ export class RazorpayPayments implements PaymentProvider {
     const { items } = await this.call<{ items: RzpPayment[] }>('GET', `/orders/${encodeURIComponent(providerOrderId)}/payments`);
     const c = items.find((p) => p.status === 'captured');
     return { captured: !!c, providerPaymentId: c?.id ?? null, amountPaise: c?.amount ?? 0 };
+  }
+
+  async fetchSettlements(date: string) {
+    const [year, month, day] = date.split('-').map(Number);
+    const out: SettlementLine[] = [];
+    for (let skip = 0; ; skip += 1000) {
+      const { items } = await this.call<{ items: { type: string; entity_id: string; amount: number; fee: number | null; settlement_id: string | null }[] }>(
+        'GET', `/settlements/recon/combined?year=${year}&month=${month}&day=${day}&count=1000&skip=${skip}`);
+      out.push(...items.map((i) => ({ kind: i.type, providerEntityId: i.entity_id, amountPaise: i.amount, feePaise: i.fee ?? 0, providerSettlementId: i.settlement_id })));
+      if (items.length < 1000) return out;
+    }
   }
 }

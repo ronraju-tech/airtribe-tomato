@@ -6,7 +6,50 @@ import { api, message } from '../api.js';
 type Stuck = Schemas['StuckOrder'];
 type Target = Schemas['ForceStatusRequest']['status'];
 
-/** Platform support: stuck orders with a force-status override, and dead-letter replay (LLD 4.6, 8.3). */
+const rupees = (p: number) => `₹${(p / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+const yesterdayIst = () => new Date(Date.now() + 330 * 60_000 - 86_400_000).toISOString().slice(0, 10);
+
+/** Gateway settlements for one IST day against our payments (T50). */
+function Reconciliation() {
+  const [date, setDate] = useState(yesterdayIst);
+  const [r, setR] = useState<Schemas['Reconciliation'] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    void api.GET('/v1/platform/reconciliation', { params: { query: { date } } }).then(({ data, error }) => { setR(data ?? null); setError(error ? message(error) : null); });
+  }, [date]);
+  return (
+    <Card title="Settlement reconciliation">
+      <Field label="Settled on (IST)" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+      <ErrorText error={error} />
+      {r && (
+        <>
+          <p>{r.matched} of {r.lines} lines matched. Settled {rupees(r.settledPaise)}, gateway fees {rupees(r.feePaise)}. The job runs at 06:00 IST for the day before.</p>
+          {!!r.mismatches.length && (
+            <table>
+              <thead><tr><th>Line</th><th>Type</th><th>Amount</th><th>Problem</th><th>Brand</th></tr></thead>
+              <tbody>{r.mismatches.map((m) => (
+                <tr key={m.kind + m.providerEntityId}><td><code>{m.providerEntityId}</code></td><td>{m.kind}</td><td>{rupees(m.amountPaise)}</td><td>{m.reason}</td><td>{m.brandName ?? '?'}</td></tr>
+              ))}</tbody>
+            </table>
+          )}
+          {!!r.unsettled.length && (
+            <>
+              <h3>Paid but not settled after two days</h3>
+              <table>
+                <thead><tr><th>Brand</th><th>Order</th><th>Amount</th><th>Captured</th></tr></thead>
+                <tbody>{r.unsettled.map((u) => (
+                  <tr key={u.paymentId}><td>{u.brandName}</td><td><code>{u.orderId.slice(-8)}</code></td><td>{rupees(u.amountPaise)}</td><td>{new Date(u.capturedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</td></tr>
+                ))}</tbody>
+              </table>
+            </>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** Platform support: stuck orders with a force-status override, dead-letter replay and reconciliation (LLD 4.6, 8.3). */
 export function PlatformSupport({ admin }: { admin: boolean }) {
   const [stuck, setStuck] = useState<Stuck[] | null>(null);
   const [dead, setDead] = useState<Schemas['DeadJob'][]>([]);
@@ -73,6 +116,7 @@ export function PlatformSupport({ admin }: { admin: boolean }) {
           )}
         </Card>
       )}
+      <Reconciliation />
     </>
   );
 }
