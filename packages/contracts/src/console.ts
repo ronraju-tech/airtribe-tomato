@@ -1,4 +1,5 @@
 import { Paise, Uuid } from './common.js';
+import { OrderDelivery } from './delivery.js';
 import { z } from './zod.js';
 
 /** Outlet console (LLD 4.4). */
@@ -7,6 +8,8 @@ export const ConsoleOrder = z
     id: Uuid, number: z.string(), type: z.enum(['delivery', 'takeaway']), status: z.string(), paymentMethod: z.enum(['online', 'cod']),
     totalPaise: Paise, createdAt: z.string(), acceptedAt: z.string().nullable(), readyAt: z.string().nullable(), prepTimeMin: z.number().int().nullable(),
     customerNote: z.string().nullable(), version: z.number().int(),
+    /** The latest rider job, and whether the kitchen records pickup and delivery itself (own-rider outlet or own rider assigned). */
+    delivery: OrderDelivery.nullable(), ownRider: z.boolean(),
     items: z.array(z.object({ name: z.string(), qty: z.number().int(), modifiers: z.array(z.string()) })),
   })
   .openapi('ConsoleOrder');

@@ -1654,6 +1654,12 @@
           "version": {
             "type": "integer"
           },
+          "delivery": {
+            "$ref": "#/components/schemas/OrderDelivery"
+          },
+          "ownRider": {
+            "type": "boolean"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -1693,7 +1699,78 @@
           "prepTimeMin",
           "customerNote",
           "version",
+          "delivery",
+          "ownRider",
           "items"
+        ]
+      },
+      "OrderDelivery": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "partner": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "riderName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "riderPhoneMasked": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trackingUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "etaDropAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "location": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lng": {
+                "type": "number"
+              },
+              "at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "lat",
+              "lng",
+              "at"
+            ]
+          }
+        },
+        "required": [
+          "partner",
+          "status",
+          "riderName",
+          "riderPhoneMasked",
+          "trackingUrl",
+          "etaDropAt",
+          "location"
         ]
       },
       "ConsoleOrderDetail": {
@@ -1841,6 +1918,25 @@
             "minimum": 0
           }
         }
+      },
+      "OwnRiderRequest": {
+        "type": "object",
+        "properties": {
+          "riderName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "riderPhone": {
+            "type": "string",
+            "pattern": "^\\+91[6-9]\\d{9}$",
+            "example": "+919812345678"
+          }
+        },
+        "required": [
+          "riderName",
+          "riderPhone"
+        ]
       },
       "OutletSummary": {
         "type": "object",
@@ -2377,6 +2473,9 @@
                 "at"
               ]
             }
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/OrderDelivery"
           }
         },
         "required": [
@@ -2398,7 +2497,8 @@
           "totalPaise",
           "address",
           "lines",
-          "timeline"
+          "timeline",
+          "delivery"
         ]
       },
       "OrderStatusResponse": {
@@ -4810,6 +4910,67 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ConsoleOrder"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/outlet/{outletId}/orders/{orderId}/own-rider": {
+      "post": {
+        "summary": "Switch delivery to the brand's own rider; cancels any 3PL job",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "outletId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "orderId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnRiderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDelivery"
                 }
               }
             }

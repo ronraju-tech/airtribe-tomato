@@ -1,4 +1,5 @@
 import { Paise, Uuid } from './common.js';
+import { OrderDelivery } from './delivery.js';
 import { z } from './zod.js';
 
 /** POST /v1/store/orders (LLD 4.3), sent with an Idempotency-Key header. */
@@ -31,6 +32,7 @@ export const StoreOrder = z
     address: z.object({ label: z.string().nullable().optional(), line1: z.string(), line2: z.string().nullable().optional(), landmark: z.string().nullable().optional(), pincode: z.string().nullable().optional() }).nullable(),
     lines: z.array(z.object({ itemId: Uuid, name: z.string(), qty: z.number().int(), unitPricePaise: Paise, lineTotalPaise: Paise, modifiers: z.array(z.object({ id: Uuid, name: z.string(), pricePaise: Paise })) })),
     timeline: z.array(z.object({ status: z.string(), at: z.string() })),
+    delivery: OrderDelivery.nullable(),
   })
   .openapi('StoreOrder');
 export type StoreOrder = z.infer<typeof StoreOrder>;

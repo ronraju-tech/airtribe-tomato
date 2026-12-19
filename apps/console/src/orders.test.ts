@@ -1,11 +1,23 @@
 import { expect, it } from 'vitest';
-import { actionsFor, endOfServiceDay } from './orders.js';
+import { actionsFor, endOfServiceDay, needsOwnRider } from './orders.js';
 
 it('offers the right buttons per status', () => {
-  expect(actionsFor({ status: 'PLACED', type: 'delivery' })).toEqual(['accept', 'reject']);
-  expect(actionsFor({ status: 'RIDER_ASSIGNED', type: 'delivery' })).toEqual(['ready']);
-  expect(actionsFor({ status: 'READY', type: 'takeaway' })).toEqual(['handover']);
-  expect(actionsFor({ status: 'READY', type: 'delivery' })).toEqual([]);
+  const d = { type: 'delivery' as const, ownRider: false };
+  expect(actionsFor({ ...d, status: 'PLACED' })).toEqual(['accept', 'reject']);
+  expect(actionsFor({ ...d, status: 'RIDER_ASSIGNED' })).toEqual(['ready', 'own-rider']);
+  expect(actionsFor({ type: 'takeaway', ownRider: false, status: 'READY' })).toEqual(['handover']);
+  expect(actionsFor({ ...d, status: 'READY' })).toEqual(['own-rider']);
+  expect(actionsFor({ ...d, status: 'PICKED_UP' })).toEqual([]);
+  expect(actionsFor({ ...d, ownRider: true, status: 'READY' })).toEqual(['handover']);
+  expect(actionsFor({ ...d, ownRider: true, status: 'PICKED_UP' })).toEqual(['delivered']);
+});
+
+it('raises the own-rider banner only when the partner job is lost', () => {
+  const o = { type: 'delivery' as const, ownRider: false, status: 'ACCEPTED' };
+  const job = (status: string) => ({ partner: 'fake', status, riderName: null, riderPhoneMasked: null, trackingUrl: null, etaDropAt: null, location: null });
+  expect(needsOwnRider({ ...o, delivery: job('cancelled') })).toBe(true);
+  expect(needsOwnRider({ ...o, delivery: job('requested') })).toBe(false);
+  expect(needsOwnRider({ ...o, delivery: null })).toBe(false);
 });
 
 it('ends the service day at 4 AM IST', () => {

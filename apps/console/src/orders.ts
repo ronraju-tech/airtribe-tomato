@@ -1,19 +1,27 @@
 import type { Schemas } from '@airtribe/api-client';
 
 export type Order = Schemas['ConsoleOrder'];
-export type Action = 'accept' | 'reject' | 'ready' | 'handover';
+export type Action = 'accept' | 'reject' | 'ready' | 'handover' | 'delivered' | 'own-rider';
 export const PREP_TIMES = [10, 15, 20, 30, 45];
 export const REJECT_REASONS: Record<Schemas['RejectRequest']['reason'], string> = {
   ITEM_UNAVAILABLE: 'Item unavailable', KITCHEN_BUSY: 'Kitchen too busy', CLOSING_SOON: 'Closing soon', CANNOT_DELIVER: 'Cannot deliver there', OTHER: 'Other',
 };
+const KITCHEN = ['ACCEPTED', 'RIDER_ASSIGNED', 'READY'];
 
-/** Buttons the kitchen gets for an order. 3PL pickup and delivery are recorded by the partner, not here. */
-export function actionsFor(o: Pick<Order, 'status' | 'type'>): Action[] {
+/** Buttons the kitchen gets for an order. With a 3PL rider the partner records pickup and delivery, so staff can only switch to their own rider. */
+export function actionsFor(o: Pick<Order, 'status' | 'type' | 'ownRider'>): Action[] {
   if (o.status === 'PLACED') return ['accept', 'reject'];
-  if (o.status === 'ACCEPTED' || o.status === 'RIDER_ASSIGNED') return ['ready'];
-  if (o.status === 'READY' && o.type === 'takeaway') return ['handover'];
-  return [];
+  const a: Action[] = [];
+  if (o.status === 'ACCEPTED' || o.status === 'RIDER_ASSIGNED') a.push('ready');
+  if (o.type === 'takeaway') return o.status === 'READY' ? ['handover'] : a;
+  if (KITCHEN.includes(o.status)) a.push(o.ownRider ? 'handover' : 'own-rider');
+  if (o.status === 'PICKED_UP' && o.ownRider) a.push('delivered');
+  return a;
 }
+
+/** No partner took the order: the console's red banner (LLD 5.4). */
+export const needsOwnRider = (o: Pick<Order, 'status' | 'type' | 'ownRider' | 'delivery'>) =>
+  o.type === 'delivery' && !o.ownRider && KITCHEN.includes(o.status) && !!o.delivery && ['cancelled', 'failed'].includes(o.delivery.status);
 
 /** "Out of stock today" lasts until 4 AM IST tomorrow, after which reads treat the item as back in stock. */
 export function endOfServiceDay(now = new Date()): string {

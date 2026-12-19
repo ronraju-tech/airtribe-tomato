@@ -3,6 +3,7 @@ import { Body, Controller, Get, HttpCode, Param, Post, Req } from '@nestjs/commo
 import { and, asc, eq } from 'drizzle-orm';
 import { confirmCheckout } from '../payments/payments.public.js';
 import { AccessRule, db, DomainError, Idempotent, type PipelineRequest, Zod } from '../platform/platform.public.js';
+import { deliveryFor } from './delivery.js';
 import { placeOrder } from './place.js';
 import { orderEvents, orderItems, orders } from './schema.js';
 
@@ -26,9 +27,10 @@ export class StoreOrdersController {
   @Get(':orderId')
   async get(@Req() req: PipelineRequest, @Param('orderId', new Zod(Uuid)) id: string): Promise<StoreOrder> {
     const o = await ownOrder(id, req.auth!.sub);
-    const [lines, events] = await Promise.all([
+    const [lines, events, deliveries] = await Promise.all([
       db().select().from(orderItems).where(eq(orderItems.orderId, o.id)),
       db().select().from(orderEvents).where(eq(orderEvents.orderId, o.id)).orderBy(asc(orderEvents.id)),
+      deliveryFor([o.id]),
     ]);
     const a = o.addressSnapshot as StoreOrder['address'];
     return {
@@ -38,6 +40,7 @@ export class StoreOrdersController {
       address: a && { label: a.label ?? null, line1: a.line1, line2: a.line2 ?? null, landmark: a.landmark ?? null, pincode: a.pincode ?? null },
       lines: lines.map((l) => ({ itemId: l.itemId, name: l.name, qty: l.qty, unitPricePaise: l.unitPricePaise, lineTotalPaise: l.lineTotalPaise, modifiers: l.modifiers })),
       timeline: events.map((e) => ({ status: e.toStatus, at: e.at.toISOString() })),
+      delivery: deliveries.get(o.id) ?? null,
     };
   }
 
