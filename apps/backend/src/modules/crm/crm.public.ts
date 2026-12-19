@@ -50,12 +50,25 @@ export async function getAddress(customerId: string, addressId: string): Promise
 
 /** Holds a coupon use for an order until it is redeemed on delivery or released on cancel (LLD 5.1). */
 export async function holdCoupon(i: { couponId: string; customerId: string; orderId: string; discountPaise: number }) {
+  // used_count counts held and redeemed uses, so concurrent orders can't pass total_limit.
+  const [c] = await db().update(coupons).set({ usedCount: sql`${coupons.usedCount} + 1` })
+    .where(and(eq(coupons.id, i.couponId), sql`(${coupons.totalLimit} is null or ${coupons.usedCount} < ${coupons.totalLimit})`)).returning({ id: coupons.id });
+  if (!c) throw new DomainError('COUPON_INVALID', 'This coupon has been used up');
   await db().insert(redemptions).values({ id: uuidv7(), brandId: ctx()!.brandId!, ...i, status: 'held' });
 }
 
 /** Gives a held coupon use back when its order is cancelled or rejected. */
 export async function releaseCoupon(orderId: string) {
-  await db().update(redemptions).set({ status: 'released' }).where(and(eq(redemptions.orderId, orderId), eq(redemptions.status, 'held')));
+  const [r] = await db().update(redemptions).set({ status: 'released' }).where(and(eq(redemptions.orderId, orderId), eq(redemptions.status, 'held'))).returning();
+  if (r) await db().update(coupons).set({ usedCount: sql`greatest(${coupons.usedCount} - 1, 0)` }).where(eq(coupons.id, r.couponId));
+}
+
+/** The order was delivered or collected: the coupon use is final, and the customer's stats move (LLD 5.1). */
+export async function completeOrder(orderId: string, customerId: string, totalPaise: number) {
+  await db().update(redemptions).set({ status: 'redeemed' }).where(and(eq(redemptions.orderId, orderId), eq(redemptions.status, 'held')));
+  await db().update(customers).set({
+    orderCount: sql`${customers.orderCount} + 1`, lifetimePaise: sql`${customers.lifetimePaise} + ${totalPaise}`, lastOrderAt: new Date(),
+  }).where(eq(customers.id, customerId));
 }
 
 /** The customer's push tokens. */

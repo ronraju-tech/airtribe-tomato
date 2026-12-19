@@ -95,6 +95,19 @@ const CASES: Record<string, Check | string> = {
   'POST /v1/admin/categories': 'covered by GET /v1/admin/categories',
   'PATCH /v1/admin/categories/:categoryId': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().patch(`/v1/admin/categories/${b.cat}`).set(bearer(t)).send({ name: 'x' })); },
   'DELETE /v1/admin/categories/:categoryId': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().delete(`/v1/admin/categories/${b.cat}`).set(bearer(t))); },
+  'GET /v1/admin/coupons': async (s) => {
+    await bCoupon(s);
+    expect((await http().get('/v1/admin/coupons').set(bearer(await owner(s.a))).expect(200)).body.items).toEqual([]);
+  },
+  'POST /v1/admin/coupons': async (s) => {
+    // The same code in another brand is no clash; another brand's outlet is refused.
+    await bCoupon(s);
+    expect((await http().post('/v1/admin/coupons').set(bearer(await owner(s.a))).send({ code: 'BONLY', kind: 'flat', value: 100 })).status).toBe(201);
+    expect((await http().post('/v1/admin/coupons').set(bearer(await owner(s.a))).send({ code: 'OTHER', kind: 'flat', value: 100, outletIds: [s.b.outletId] })).status).toBe(400);
+  },
+  'PATCH /v1/admin/coupons/:couponId': async (s) => { const id = await bCoupon(s); await notFound(s, (t) => http().patch(`/v1/admin/coupons/${id}`).set(bearer(t)).send({ status: 'paused' })); },
+  'DELETE /v1/admin/coupons/:couponId': async (s) => { const id = await bCoupon(s); await notFound(s, (t) => http().delete(`/v1/admin/coupons/${id}`).set(bearer(t))); },
+  'GET /v1/admin/coupons/:couponId/stats': async (s) => { const id = await bCoupon(s); await notFound(s, (t) => http().get(`/v1/admin/coupons/${id}/stats`).set(bearer(t))); },
   'GET /v1/admin/items': async (s) => {
     await bCatalogue(s);
     expect((await http().get('/v1/admin/items').set(bearer(await owner(s.a))).expect(200)).body.items).toEqual([]);
@@ -235,6 +248,9 @@ const owner = async (b: Seed['a']) => (await staffToken(app, b.ownerEmail)).acce
 async function notFound(s: Seed, call: (token: string) => request.Test) {
   expect((await call(await owner(s.a))).status).toBe(404);
 }
+
+/** A brand B coupon, made by brand B's owner. */
+const bCoupon = async (s: Seed) => (await http().post('/v1/admin/coupons').set(bearer(await owner(s.b))).send({ code: 'BONLY', kind: 'flat', value: 100 }).expect(201)).body.id as string;
 
 const aStaff = async (s: Seed) => (await staffToken(app, `staff@${s.a.slug}.test`)).accessToken;
 
