@@ -1,6 +1,7 @@
 import { OpenAPIRegistry, OpenApiGeneratorV31, type RouteConfig } from '@asteasolutions/zod-to-openapi';
 import * as A from './auth.js';
 import * as C from './catalogue.js';
+import * as M from './me.js';
 import * as O from './outlets.js';
 import * as Q from './quotes.js';
 import { Page } from './common.js';
@@ -69,6 +70,12 @@ path('patch', '/outlet/{outletId}/stock', { summary: 'Mark items and modifiers o
 path('post', '/store/serviceability', { summary: 'Find the outlet that delivers to a location, with fee and ETA', body: O.ServiceabilityRequest, ok: O.Serviceability });
 path('get', '/store/outlets/{outletId}/menu', { summary: 'Outlet menu; supports If-None-Match', ok: C.Menu });
 path('post', '/store/quotes', { summary: 'Price a cart; returns a quote signed for 10 minutes', body: Q.QuoteRequest, ok: Q.Quote, auth: true });
+path('get', '/store/me', { summary: 'The signed-in customer', ok: A.Customer, auth: true });
+path('patch', '/store/me', { summary: 'Update name, email or marketing consent', body: M.MePatch, ok: A.Customer, auth: true });
+path('get', '/store/me/addresses', { summary: 'Saved addresses', ok: Page(M.Address), auth: true });
+path('post', '/store/me/addresses', { summary: 'Save an address', body: M.AddressInput, ok: M.Address, status: 201, auth: true });
+path('patch', '/store/me/addresses/{addressId}', { summary: 'Edit a saved address', body: M.AddressPatch, ok: M.Address, auth: true });
+path('delete', '/store/me/addresses/{addressId}', { summary: 'Delete a saved address', ok: null, status: 204, auth: true });
 path('get', '/health', { summary: 'Liveness', ok: z.object({ ok: z.boolean() }) });
 
 const doc = new OpenApiGeneratorV31(r.definitions).generateDocument({

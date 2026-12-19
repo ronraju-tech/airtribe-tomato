@@ -1,8 +1,8 @@
-import type { Customer } from '@airtribe/contracts';
+import type { Address, Customer } from '@airtribe/contracts';
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import { ctx, db, DomainError, emit } from '../platform/platform.public.js';
-import { coupons, customers, redemptions } from './schema.js';
+import { addressCols, addresses, coupons, customers, redemptions } from './schema.js';
 
 const toCustomer = (c: typeof customers.$inferSelect): Customer => ({ id: c.id, phone: c.phone, name: c.name, email: c.email, marketingConsent: c.marketingConsent });
 
@@ -37,4 +37,13 @@ export async function customerCouponStats(customerId: string, couponId: string) 
   const [u] = await db().select({ n: count() }).from(redemptions)
     .where(and(eq(redemptions.customerId, customerId), eq(redemptions.couponId, couponId), inArray(redemptions.status, ['held', 'redeemed'])));
   return { orderCount: c?.orderCount ?? 0, couponUses: Number(u?.n ?? 0) };
+}
+
+export const toAddress = ({ lat, lng, ...a }: { lat: number; lng: number } & Omit<Address, 'location'>): Address => ({ ...a, location: { lat, lng } });
+
+/** The customer's own address, or NOT_FOUND. RLS scopes the brand; the customer filter scopes the person. */
+export async function getAddress(customerId: string, addressId: string): Promise<Address> {
+  const [a] = await db().select(addressCols).from(addresses).where(and(eq(addresses.id, addressId), eq(addresses.customerId, customerId)));
+  if (!a) throw new DomainError('NOT_FOUND', 'Address not found');
+  return toAddress(a);
 }
