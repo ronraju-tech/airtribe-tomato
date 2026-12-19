@@ -12,3 +12,4 @@ export * from './orders.js';
 export * from './console.js';
 export * from './coupons.js';
 export * from './delivery.js';
+export * from './staff.js';

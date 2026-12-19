@@ -95,6 +95,17 @@ const CASES: Record<string, Check | string> = {
   'POST /v1/admin/categories': 'covered by GET /v1/admin/categories',
   'PATCH /v1/admin/categories/:categoryId': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().patch(`/v1/admin/categories/${b.cat}`).set(bearer(t)).send({ name: 'x' })); },
   'DELETE /v1/admin/categories/:categoryId': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().delete(`/v1/admin/categories/${b.cat}`).set(bearer(t))); },
+  'GET /v1/admin/staff': async (s) => {
+    const names = (await http().get('/v1/admin/staff').set(bearer(await owner(s.a))).expect(200)).body.items.map((m: { email: string }) => m.email);
+    expect(names.some((e: string) => e.includes(s.b.slug))).toBe(false);
+  },
+  'POST /v1/admin/staff': async (s) => {
+    const body = { name: 'X', email: 'x@a.test', phone: '+919800000009', password: 'long-password-1', roles: [{ role: 'outlet_staff', outletId: s.b.outletId }] };
+    expect((await http().post('/v1/admin/staff').set(bearer(await owner(s.a))).send(body)).status).toBe(400);
+  },
+  'PUT /v1/admin/staff/:staffId/roles': async (s) => {
+    await notFound(s, (t) => http().put(`/v1/admin/staff/${s.b.staffId}/roles`).set(bearer(t)).send({ roles: [] }));
+  },
   'GET /v1/admin/coupons': async (s) => {
     await bCoupon(s);
     expect((await http().get('/v1/admin/coupons').set(bearer(await owner(s.a))).expect(200)).body.items).toEqual([]);

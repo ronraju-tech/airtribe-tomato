@@ -4,6 +4,7 @@ import * as K from './console.js';
 import * as C from './catalogue.js';
 import * as D from './delivery.js';
 import * as CP from './coupons.js';
+import * as S from './staff.js';
 import * as M from './me.js';
 import * as O from './outlets.js';
 import * as R from './orders.js';
@@ -67,6 +68,9 @@ path('post', '/admin/coupons', { summary: 'Create a coupon', body: CP.CouponInpu
 path('patch', '/admin/coupons/{couponId}', { summary: 'Edit, pause or resume a coupon', body: CP.CouponPatch, ok: CP.Coupon, auth: true });
 path('delete', '/admin/coupons/{couponId}', { summary: 'Archive a coupon', ok: null, status: 204, auth: true });
 path('get', '/admin/coupons/{couponId}/stats', { summary: 'Coupon uses and discount given', ok: CP.CouponStats, auth: true });
+path('get', '/admin/staff', { summary: 'Staff with a role in this brand', ok: Page(S.StaffMember), auth: true });
+path('post', '/admin/staff', { summary: 'Add a staff member with roles in this brand', body: S.StaffInput, ok: S.StaffMember, status: 201, auth: true });
+path('put', '/admin/staff/{staffId}/roles', { summary: 'Replace a staff member\'s roles in this brand; empty removes them from the brand', body: S.StaffRolesUpdate, ok: S.StaffMember, auth: true });
 path('get', '/admin/items', { summary: 'List items', ok: Page(C.Item), auth: true });
 path('post', '/admin/items', { summary: 'Create an item', body: C.ItemInput, ok: C.Item, status: 201, auth: true });
 path('patch', '/admin/items/{itemId}', { summary: 'Update an item', body: C.ItemPatch, ok: C.Item, auth: true });
