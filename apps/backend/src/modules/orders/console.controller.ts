@@ -1,9 +1,11 @@
 import { AcceptRequest, RejectRequest, Uuid, VersionRequest, z, type StaffRole } from '@airtribe/contracts';
-import { Body, Controller, Get, HttpCode, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { OUTLET_ROLES } from '../outlets/outlets.public.js';
 import { AccessRule, DomainError, type PipelineRequest, Zod } from '../platform/platform.public.js';
 import { consoleOrder, daySummary, inbox, orderDetail, outletOrder, todayIst } from './console.js';
 import type { OrderAction } from './domain/machine.js';
+import { findInvoice, sendPdf } from './invoices.js';
 import { transition } from './transitions.js';
 
 /** LLD 7.4: kitchen actions are for outlet staff and platform support, not brand owners. */
@@ -25,6 +27,15 @@ export class OutletOrdersController {
   @Get('orders/:orderId')
   detail(@Param('outletId', Id) outletId: string, @Param('orderId', Id) orderId: string) {
     return orderDetail(outletId, orderId);
+  }
+
+  /** The order's GST invoice PDF, for reprints. */
+  @Get('orders/:orderId/invoice')
+  @AccessRule({ brand: 'token', auth: 'staff', roles: [...REPORT_ROLES, 'outlet_staff'], limit: 'admin' })
+  async invoice(@Param('outletId', Id) outletId: string, @Param('orderId', Id) orderId: string, @Res() res: Response) {
+    const inv = await findInvoice(orderId);
+    if (inv.outletId !== outletId) throw new DomainError('NOT_FOUND', 'No invoice for this order yet');
+    await sendPdf(res, inv);
   }
 
   @Get('summary')

@@ -187,6 +187,13 @@ const CASES: Record<string, Check | string> = {
     expect(res.status).toBe(403);
   },
   ...Object.fromEntries(['sales', 'hourly', 'items', 'coupons', 'delivery', 'repeat'].map((r) => [`GET /v1/admin/reports/${r}`, NO_BRAND_DATA('takes no ids; every query runs under RLS, so only the token brand\'s rows are read')])),
+  'GET /v1/store/orders/:orderId/invoice': async (s) => {
+    const c = await customerToken(app, s.a.host, '+919812345678');
+    expect((await http().get(`/v1/store/orders/${s.b.outletId}/invoice`).set('Host', s.a.host).set(bearer(c.accessToken))).status).toBe(404);
+  },
+  'GET /v1/outlet/:outletId/orders/:orderId/invoice': async (s) => {
+    expect((await http().get(`/v1/outlet/${s.b.outletId}/orders/${s.b.outletId}/invoice`).set(bearer(await owner(s.a)))).status).toBe(404);
+  },
   'GET /v1/admin/segments': async (s) => { await bSegment(s); expect((await http().get('/v1/admin/segments').set(bearer(await owner(s.a))).expect(200)).body.items).toEqual([]); },
   'POST /v1/admin/segments': async (s) => {
     const seg = await bSegment(s);
