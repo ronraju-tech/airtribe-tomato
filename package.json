@@ -1,0 +1,24 @@
+{
+  "name": "airtribe-tomato",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "lint": "eslint .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "openapi": "pnpm --filter @airtribe/contracts openapi && pnpm --filter @airtribe/api-client generate",
+    "openapi:check": "pnpm openapi && git diff --exit-code -- packages/contracts/openapi.json packages/api-client/src/schema.d.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "turbo": "^2.11.17",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

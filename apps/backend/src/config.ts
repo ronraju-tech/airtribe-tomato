@@ -1,0 +1,32 @@
+import { z } from 'zod';
+
+const Env = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().default(3000),
+  /** Connects as app_user: every request query is subject to RLS. */
+  DATABASE_URL: z.string(),
+  /** Connects as app_platform (bypassrls): platform routes, identity and the worker. */
+  DATABASE_URL_PLATFORM: z.string(),
+  REDIS_URL: z.string().default('redis://localhost:6379'),
+  /** PKCS8 PEM. Generated per process outside production when missing. */
+  JWT_PRIVATE_KEY: z.string().optional(),
+  JWT_KID: z.string().default('dev'),
+  /** JSON object {kid: spki pem} of keys still accepted while rotating. */
+  JWT_PUBLIC_KEYS: z.string().optional(),
+  OTP_SECRET: z.string().min(16).default('dev-otp-secret-change-me'),
+  SENTRY_DSN: z.string().optional(),
+  LOG_LEVEL: z.string().default('info'),
+});
+
+export type Config = z.infer<typeof Env>;
+
+let cached: Config | undefined;
+export function config(): Config {
+  if (!cached) {
+    cached = Env.parse(process.env);
+    if (cached.NODE_ENV === 'production' && (!cached.JWT_PRIVATE_KEY || cached.OTP_SECRET.startsWith('dev-'))) {
+      throw new Error('JWT_PRIVATE_KEY and OTP_SECRET must be set in production');
+    }
+  }
+  return cached;
+}
