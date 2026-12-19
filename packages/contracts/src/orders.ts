@@ -36,3 +36,20 @@ export const StoreOrder = z
   })
   .openapi('StoreOrder');
 export type StoreOrder = z.infer<typeof StoreOrder>;
+
+/** GET /v1/store/me/orders: newest first; nextCursor is the last order's id. */
+export const OrderSummary = z
+  .object({ id: Uuid, number: z.string(), outletId: Uuid, type: z.enum(['delivery', 'takeaway']), status: z.string(), totalPaise: Paise, createdAt: z.string(), itemsSummary: z.string(), rating: z.number().int().nullable() })
+  .openapi('OrderSummary');
+export type OrderSummary = z.infer<typeof OrderSummary>;
+/** POST /v1/store/orders/{id}/reorder: a cart to quote again, without what the outlet no longer sells. */
+export const ReorderCart = z
+  .object({
+    outletId: Uuid, type: z.enum(['delivery', 'takeaway']),
+    items: z.array(z.object({ itemId: Uuid, qty: z.number().int(), modifierIds: z.array(Uuid) })),
+    dropped: z.array(z.string()),
+  })
+  .openapi('ReorderCart');
+export type ReorderCart = z.infer<typeof ReorderCart>;
+export const RatingRequest = z.object({ stars: z.number().int().min(1).max(5), comment: z.string().trim().max(500).optional() }).openapi('RatingRequest');
+export type RatingRequest = z.infer<typeof RatingRequest>;

@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { reconcilePayment } from '../payments/payments.public.js';
 import { db, emit, enqueue, every, platformDb, RETRIES, subscribe, defineHandler, withBrand } from '../platform/platform.public.js';
 import { getBrandSettings } from '../tenant/tenant.public.js';
-import { orders } from './schema.js';
+import { orders, ratings } from './schema.js';
 import { transition } from './transitions.js';
 
 /*
@@ -38,6 +38,20 @@ const timer = (name: string, fn: (orderId: string) => Promise<void>) =>
 timer('orders.pay-timer', expireIfUnpaid);
 timer('orders.accept-alert', alertIfNotAccepted);
 timer('orders.accept-timer', rejectIfNotAccepted);
+
+export const RATE_AFTER_MS = 30 * 60_000;
+/** Rating timer: ask for a rating unless one came in already. */
+export async function askForRating(orderId: string) {
+  const [r] = await db().select({ id: ratings.orderId }).from(ratings).where(eq(ratings.orderId, orderId));
+  if (!r) await emit('order.rate_request', orderId, { orderId });
+}
+timer('orders.rate-timer', askForRating);
+
+for (const type of ['order.delivered', 'order.completed']) {
+  subscribe(type, `orders.start-rate-timer:${type}`, async (e) => {
+    await enqueue(`${e.aggregateId}:rate`, 'orders.rate-timer', { orderId: e.aggregateId, brandId: e.brandId! } satisfies TimerPayload, { runAt: new Date(new Date(e.occurredAt).getTime() + RATE_AFTER_MS) });
+  });
+}
 
 /** Called by PlaceOrder for an online order, in its transaction. */
 export async function schedulePaymentTimer(orderId: string, brandId: string, now = new Date()) {

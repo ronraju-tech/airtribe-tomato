@@ -18,7 +18,7 @@ r.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer
 
 const json = (schema: z.ZodTypeAny) => ({ content: { 'application/json': { schema } } });
 const errors = { default: { description: 'Error', ...json(ErrorBody) } };
-function path(method: RouteConfig['method'], p: string, opts: { summary: string; body?: z.ZodTypeAny; ok: z.ZodTypeAny | null; status?: number; auth?: boolean }) {
+function path(method: RouteConfig['method'], p: string, opts: { summary: string; body?: z.ZodTypeAny; query?: z.ZodObject; ok: z.ZodTypeAny | null; status?: number; auth?: boolean }) {
   r.registerPath({
     method,
     path: `/v1${p}`,
@@ -26,6 +26,7 @@ function path(method: RouteConfig['method'], p: string, opts: { summary: string;
     ...(opts.auth ? { security: [{ bearer: [] }] } : {}),
     request: {
       ...(opts.body ? { body: json(opts.body) } : {}),
+      ...(opts.query ? { query: opts.query } : {}),
       // Every {name} in the path is a uuid path parameter.
       ...(p.includes('{') ? { params: z.object(Object.fromEntries([...p.matchAll(/\{(\w+)\}/g)].map((m) => [m[1]!, z.uuid()]))) } : {}),
     },
@@ -93,6 +94,9 @@ path('get', '/store/outlets/{outletId}/menu', { summary: 'Outlet menu; supports 
 path('post', '/store/quotes', { summary: 'Price a cart; returns a quote signed for 10 minutes', body: Q.QuoteRequest, ok: Q.Quote, auth: true });
 path('post', '/store/orders', { summary: 'Place an order from a signed quote; needs an Idempotency-Key header', body: R.PlaceOrderRequest, ok: R.PlacedOrder, status: 201, auth: true });
 path('get', '/store/orders/{orderId}', { summary: 'The signed-in customer\'s order with lines and status timeline', ok: R.StoreOrder, auth: true });
+path('get', '/store/me/orders', { summary: 'The signed-in customer\'s orders, newest first', query: z.object({ cursor: z.string().optional() }), ok: Page(R.OrderSummary), auth: true });
+path('post', '/store/orders/{orderId}/reorder', { summary: 'Cart from a past order, minus items no longer available', ok: R.ReorderCart, auth: true });
+path('post', '/store/orders/{orderId}/rating', { summary: 'Rate a delivered or collected order, once', body: R.RatingRequest, ok: null, status: 204, auth: true });
 path('post', '/store/orders/{orderId}/payment/verify', { summary: 'Checkout success callback; places the order before the webhook arrives', body: R.PaymentVerifyRequest, ok: R.OrderStatusResponse, auth: true });
 path('post', '/hooks/razorpay', { summary: 'Razorpay webhook (X-Razorpay-Signature over the raw body)', ok: z.object({ ok: z.boolean() }) });
 path('get', '/store/me', { summary: 'The signed-in customer', ok: A.Customer, auth: true });

@@ -59,3 +59,12 @@ export const orderEvents = o.table('order_events', {
   reason: text('reason'),
   at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const ratings = o.table('ratings', {
+  orderId: uuid('order_id').primaryKey(),
+  brandId: uuid('brand_id').notNull(),
+  customerId: uuid('customer_id').notNull(),
+  stars: integer('stars').notNull(),
+  comment: text('comment'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
