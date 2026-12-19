@@ -17,6 +17,7 @@ const RULES: Record<string, Rule> = {
   'order.rejected': { key: 'order_rejected', to: 'customer', push: true, sms: 'always' },
   'order.cancelled': { key: 'order_rejected', to: 'customer', push: true, sms: 'always' },
   'refund.processed': { key: 'refund_processed', to: 'customer', sms: 'always' },
+  'order.rate_request': { key: 'rate_order', to: 'customer', push: true },
   'order.accept_alert': { key: 'outlet_missed_order', to: 'outlet', sms: 'always', call: true },
   'delivery.exhausted': { key: 'delivery_exhausted', to: 'outlet', sms: 'always' },
 };

@@ -147,6 +147,21 @@ const CASES: Record<string, Check | string> = {
       .send({ quoteId: crypto.randomUUID(), signature: 'x', paymentMethod: 'cod' });
     expect(res.status).toBe(403);
   },
+  'GET /v1/store/me/orders': async (s) => {
+    await bOrder(s);
+    const a = await customerToken(app, s.a.host, '+919812345678');
+    expect((await http().get('/v1/store/me/orders').set('Host', s.a.host).set(bearer(a.accessToken)).expect(200)).body.items).toEqual([]);
+  },
+  'POST /v1/store/orders/:orderId/reorder': async (s) => {
+    const o = await bOrder(s);
+    const a = await customerToken(app, s.a.host, '+919812345678');
+    expect((await http().post(`/v1/store/orders/${o}/reorder`).set('Host', s.a.host).set(bearer(a.accessToken))).status).toBe(404);
+  },
+  'POST /v1/store/orders/:orderId/rating': async (s) => {
+    const o = await bOrder(s);
+    const a = await customerToken(app, s.a.host, '+919812345678');
+    expect((await http().post(`/v1/store/orders/${o}/rating`).set('Host', s.a.host).set(bearer(a.accessToken)).send({ stars: 1 })).status).toBe(404);
+  },
   'GET /v1/store/orders/:orderId': async (s) => {
     // Same phone on brand A cannot read the brand B order, and a brand B token is refused on brand A's host.
     const o = await bOrder(s);
