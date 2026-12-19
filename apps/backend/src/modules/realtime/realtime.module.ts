@@ -20,6 +20,14 @@ subscribe<{ outletIds: string[]; status: string }>('outlet.status_changed', 'rea
 subscribe<{ outletIds: string[] }>('stock.changed', 'realtime:stock.changed', async ({ payload: p }) => {
   for (const id of p.outletIds) publish(`outlet:${id}`, 'stock.changed', { outletId: id });
 });
+// Rider status and position for the customer's tracking view (LLD 4.8). shortcut: one message per poll (30 s), so no throttle yet.
+subscribe<{ orderId: string }>('delivery.update', 'realtime:delivery.update', async ({ payload: p }) => {
+  publish(`order:${p.orderId}`, 'delivery.update', p);
+});
+// The console's red banner: no partner left, use your own rider (LLD 5.4).
+subscribe<{ orderId: string; outletId: string }>('delivery.exhausted', 'realtime:delivery.exhausted', async ({ payload: p }) => {
+  publish(`outlet:${p.outletId}`, 'delivery.exhausted', { orderId: p.orderId });
+});
 
 @Module({})
 export class RealtimeModule implements OnApplicationShutdown {
