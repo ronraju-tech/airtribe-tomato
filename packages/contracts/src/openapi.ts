@@ -1,5 +1,6 @@
 import { OpenAPIRegistry, OpenApiGeneratorV31, type RouteConfig } from '@asteasolutions/zod-to-openapi';
 import * as A from './auth.js';
+import * as K from './console.js';
 import * as C from './catalogue.js';
 import * as M from './me.js';
 import * as O from './outlets.js';
@@ -68,6 +69,14 @@ path('post', '/admin/modifier-groups', { summary: 'Create a modifier group', bod
 path('post', '/admin/modifiers', { summary: 'Create a modifier', body: C.ModifierInput, ok: C.Modifier, status: 201, auth: true });
 path('put', '/outlet/{outletId}/status', { summary: 'Open, pause or close an outlet', body: O.OutletStatusInput, ok: O.Outlet, auth: true });
 path('patch', '/outlet/{outletId}/stock', { summary: 'Mark items and modifiers out of stock or back in stock', body: C.StockUpdate, ok: C.StockUpdate, auth: true });
+path('get', '/outlet/{outletId}/orders', { summary: 'Console inbox: paid orders not yet finished, newest first', ok: Page(K.ConsoleOrder), auth: true });
+path('get', '/outlet/{outletId}/orders/{orderId}', { summary: 'Order detail for the console', ok: K.ConsoleOrderDetail, auth: true });
+path('post', '/outlet/{outletId}/orders/{orderId}/accept', { summary: 'Accept with a prep time', body: K.AcceptRequest, ok: K.ConsoleOrder, auth: true });
+path('post', '/outlet/{outletId}/orders/{orderId}/reject', { summary: 'Reject with a reason; a paid order is refunded', body: K.RejectRequest, ok: K.ConsoleOrder, auth: true });
+path('post', '/outlet/{outletId}/orders/{orderId}/ready', { summary: 'Mark ready for pickup', body: K.VersionRequest, ok: K.ConsoleOrder, auth: true });
+path('post', '/outlet/{outletId}/orders/{orderId}/handover', { summary: 'Takeaway collected, or own-rider delivery picked up', body: K.VersionRequest, ok: K.ConsoleOrder, auth: true });
+path('post', '/outlet/{outletId}/orders/{orderId}/delivered', { summary: 'Own-rider delivery confirmed', body: K.VersionRequest, ok: K.ConsoleOrder, auth: true });
+path('get', '/outlet/{outletId}/summary', { summary: "Today's orders and sales (IST); ?date=YYYY-MM-DD for another day", ok: K.OutletSummary, auth: true });
 path('post', '/store/serviceability', { summary: 'Find the outlet that delivers to a location, with fee and ETA', body: O.ServiceabilityRequest, ok: O.Serviceability });
 path('get', '/store/outlets/{outletId}/menu', { summary: 'Outlet menu; supports If-None-Match', ok: C.Menu });
 path('post', '/store/quotes', { summary: 'Price a cart; returns a quote signed for 10 minutes', body: Q.QuoteRequest, ok: Q.Quote, auth: true });
