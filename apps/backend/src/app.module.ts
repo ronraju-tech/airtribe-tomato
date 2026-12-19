@@ -6,6 +6,7 @@ import { OrdersModule } from './modules/orders/orders.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { DeliveryModule } from './modules/delivery/delivery.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
+import { CampaignsModule } from './modules/campaigns/campaigns.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
 import { CrmModule } from './modules/crm/crm.module.js';
 import { CatalogueModule } from './modules/catalogue/catalogue.module.js';
@@ -17,7 +18,7 @@ import { ErrorFilter } from './modules/platform/error.filter.js';
 import { TenantModule } from './modules/tenant/tenant.module.js';
 
 @Module({
-  imports: [TenantModule, IdentityModule, OutletsModule, CatalogueModule, PricingModule, CrmModule, OrdersModule, PaymentsModule, DeliveryModule, NotificationsModule, RealtimeModule],
+  imports: [TenantModule, IdentityModule, OutletsModule, CatalogueModule, PricingModule, CrmModule, OrdersModule, PaymentsModule, DeliveryModule, NotificationsModule, CampaignsModule, RealtimeModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_GUARD, useClass: PipelineGuard },

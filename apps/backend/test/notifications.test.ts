@@ -4,7 +4,7 @@ import request from 'supertest';
 import { v4 as uuidv4 } from 'uuid';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { calls, push, sms } from '../src/modules/notifications/notifications.public.js';
-import { render, slotValues } from '../src/modules/notifications/send.js';
+import { render, slotValues } from '../src/modules/notifications/templates.js';
 import { transition } from '../src/modules/orders/orders.public.js';
 import { platformDb, withBrand } from '../src/modules/platform/db.js';
 import { relayOutbox, runDueJobs } from '../src/modules/platform/jobs.js';

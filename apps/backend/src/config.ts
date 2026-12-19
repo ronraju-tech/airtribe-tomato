@@ -22,6 +22,8 @@ const Env = z.object({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  /** Shared secret the SMS provider sends in X-Webhook-Secret with delivery receipts. Receipts are refused in production without it. */
+  SMS_WEBHOOK_SECRET: z.string().min(16).optional(),
   GOOGLE_MAPS_API_KEY: z.string().optional(),
   /** Vercel Blob store token, added by the Blob integration. Item photo uploads are refused without it. */
   BLOB_READ_WRITE_TOKEN: z.string().optional(),

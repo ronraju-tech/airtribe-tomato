@@ -186,6 +186,25 @@ const CASES: Record<string, Check | string> = {
     const res = await http().post(`/v1/store/orders/${crypto.randomUUID()}/payment/verify`).set('Host', s.a.host).set(bearer(c.accessToken)).send({ razorpayOrderId: 'o', razorpayPaymentId: 'p', signature: 's' });
     expect(res.status).toBe(403);
   },
+  'GET /v1/admin/segments': async (s) => { await bSegment(s); expect((await http().get('/v1/admin/segments').set(bearer(await owner(s.a))).expect(200)).body.items).toEqual([]); },
+  'POST /v1/admin/segments': async (s) => {
+    const seg = await bSegment(s);
+    expect((await http().post('/v1/admin/campaigns').set(bearer(await owner(s.a))).send({ name: 'x', segmentId: seg, channel: 'push' })).status).toBe(400);
+  },
+  'PUT /v1/admin/segments/:segmentId': async (s) => { const id = await bSegment(s); await notFound(s, (t) => http().put(`/v1/admin/segments/${id}`).set(bearer(t)).send({ name: 'x', rules: {} })); },
+  'DELETE /v1/admin/segments/:segmentId': async (s) => { const id = await bSegment(s); await notFound(s, (t) => http().delete(`/v1/admin/segments/${id}`).set(bearer(t))); },
+  'GET /v1/admin/segments/:segmentId/preview': async (s) => { const id = await bSegment(s); await notFound(s, (t) => http().get(`/v1/admin/segments/${id}/preview`).set(bearer(t))); },
+  'GET /v1/admin/campaigns': async (s) => { await bCampaign(s); expect((await http().get('/v1/admin/campaigns').set(bearer(await owner(s.a))).expect(200)).body.items).toEqual([]); },
+  'POST /v1/admin/campaigns': async (s) => {
+    const seg = await bSegment(s);
+    expect((await http().post('/v1/admin/campaigns').set(bearer(await owner(s.a))).send({ name: 'x', segmentId: seg, channel: 'sms' })).status).toBe(400);
+  },
+  'GET /v1/admin/campaigns/:campaignId': async (s) => { const id = await bCampaign(s); await notFound(s, (t) => http().get(`/v1/admin/campaigns/${id}`).set(bearer(t))); },
+  'PATCH /v1/admin/campaigns/:campaignId': async (s) => { const id = await bCampaign(s); await notFound(s, (t) => http().patch(`/v1/admin/campaigns/${id}`).set(bearer(t)).send({ name: 'x' })); },
+  'DELETE /v1/admin/campaigns/:campaignId': async (s) => { const id = await bCampaign(s); await notFound(s, (t) => http().delete(`/v1/admin/campaigns/${id}`).set(bearer(t))); },
+  'POST /v1/admin/campaigns/:campaignId/schedule': async (s) => { const id = await bCampaign(s); await notFound(s, (t) => http().post(`/v1/admin/campaigns/${id}/schedule`).set(bearer(t)).send({})); },
+  'POST /v1/admin/campaigns/:campaignId/cancel': async (s) => { const id = await bCampaign(s); await notFound(s, (t) => http().post(`/v1/admin/campaigns/${id}/cancel`).set(bearer(t))); },
+  'POST /v1/hooks/sms': NO_BRAND_DATA('shared provider secret; updates a receipt by its globally unique message id'),
   'POST /v1/hooks/razorpay': NO_BRAND_DATA('signed by the gateway; the worker finds the brand from the payment row'),
   'GET /v1/outlet/:outletId/menu': async (s) => {
     expect((await http().get(`/v1/outlet/${s.b.outletId}/menu`).set(bearer(await owner(s.a)))).status).toBe(404);
@@ -275,6 +294,10 @@ async function notFound(s: Seed, call: (token: string) => request.Test) {
   expect((await call(await owner(s.a))).status).toBe(404);
 }
 
+/** A brand B segment and draft campaign, made by brand B's owner. */
+const bSegment = async (s: Seed) => (await http().post('/v1/admin/segments').set(bearer(await owner(s.b))).send({ name: 'All', rules: {} }).expect(201)).body.id as string;
+const bCampaign = async (s: Seed) =>
+  (await http().post('/v1/admin/campaigns').set(bearer(await owner(s.b))).send({ name: 'Hi', segmentId: await bSegment(s), channel: 'push', vars: { message: 'hello' } }).expect(201)).body.id as string;
 /** A brand B coupon, made by brand B's owner. */
 const bCoupon = async (s: Seed) => (await http().post('/v1/admin/coupons').set(bearer(await owner(s.b))).send({ code: 'BONLY', kind: 'flat', value: 100 }).expect(201)).body.id as string;
 
