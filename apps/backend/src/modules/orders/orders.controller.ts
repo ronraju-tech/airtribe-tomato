@@ -1,11 +1,13 @@
 import { PaymentVerifyRequest, PlaceOrderRequest, RatingRequest, Uuid, z, type OrderSummary, type ReorderCart, type StoreOrder } from '@airtribe/contracts';
-import { Body, Controller, Get, HttpCode, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { and, asc, desc, eq, inArray, lt, ne } from 'drizzle-orm';
 import { getItemsForPricing } from '../catalogue/catalogue.public.js';
 import { confirmCheckout } from '../payments/payments.public.js';
 import { AccessRule, db, DomainError, Idempotent, type PipelineRequest, Zod } from '../platform/platform.public.js';
 import { deliveryFor } from './delivery.js';
 import { placeOrder } from './place.js';
+import { findInvoice, sendPdf } from './invoices.js';
 import { orderEvents, orderItems, orders, ratings } from './schema.js';
 
 /** The customer's own order, or NOT_FOUND. */
@@ -43,6 +45,13 @@ export class StoreOrdersController {
       timeline: events.map((e) => ({ status: e.toStatus, at: e.at.toISOString() })),
       delivery: deliveries.get(o.id) ?? null,
     };
+  }
+
+  /** The GST invoice PDF, once the order is delivered or completed. */
+  @Get(':orderId/invoice')
+  async invoice(@Req() req: PipelineRequest, @Param('orderId', new Zod(Uuid)) id: string, @Res() res: Response) {
+    await ownOrder(id, req.auth!.sub);
+    await sendPdf(res, await findInvoice(id));
   }
 
   /** A cart to quote again. Items or modifiers the outlet no longer sells are dropped and named. */

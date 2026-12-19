@@ -82,3 +82,9 @@ export async function useQuote(quoteId: string, signature: string, now = new Dat
   await db().update(quotes).set({ usedAt: now }).where(eq(quotes.id, q.id));
   return q;
 }
+
+/** The priced cart a quote was issued with (for invoices). */
+export async function quotePriced(quoteId: string) {
+  const [q] = await db().select({ payload: quotes.payload }).from(quotes).where(eq(quotes.id, quoteId));
+  return (q?.payload as { priced: Priced } | undefined)?.priced ?? null;
+}

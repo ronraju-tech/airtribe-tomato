@@ -21,7 +21,7 @@ r.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer
 
 const json = (schema: z.ZodTypeAny) => ({ content: { 'application/json': { schema } } });
 const errors = { default: { description: 'Error', ...json(ErrorBody) } };
-function path(method: RouteConfig['method'], p: string, opts: { summary: string; body?: z.ZodTypeAny; query?: z.ZodObject; ok: z.ZodTypeAny | null; status?: number; auth?: boolean }) {
+function path(method: RouteConfig['method'], p: string, opts: { summary: string; body?: z.ZodTypeAny; query?: z.ZodObject; ok: z.ZodTypeAny | null | 'pdf'; status?: number; auth?: boolean }) {
   r.registerPath({
     method,
     path: `/v1${p}`,
@@ -33,7 +33,11 @@ function path(method: RouteConfig['method'], p: string, opts: { summary: string;
       // Every {name} in the path is a uuid path parameter.
       ...(p.includes('{') ? { params: z.object(Object.fromEntries([...p.matchAll(/\{(\w+)\}/g)].map((m) => [m[1]!, z.uuid()]))) } : {}),
     },
-    responses: { [opts.status ?? 200]: opts.ok ? { description: 'OK', ...json(opts.ok) } : { description: 'No content' }, ...errors },
+    responses: {
+      [opts.status ?? 200]: opts.ok === 'pdf' ? { description: 'PDF', content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } } }
+        : opts.ok ? { description: 'OK', ...json(opts.ok) } : { description: 'No content' },
+      ...errors,
+    },
   });
 }
 
@@ -120,6 +124,8 @@ path('get', '/store/outlets/{outletId}/menu', { summary: 'Outlet menu; supports 
 path('post', '/store/quotes', { summary: 'Price a cart; returns a quote signed for 10 minutes', body: Q.QuoteRequest, ok: Q.Quote, auth: true });
 path('post', '/store/orders', { summary: 'Place an order from a signed quote; needs an Idempotency-Key header', body: R.PlaceOrderRequest, ok: R.PlacedOrder, status: 201, auth: true });
 path('get', '/store/orders/{orderId}', { summary: 'The signed-in customer\'s order with lines and status timeline', ok: R.StoreOrder, auth: true });
+path('get', '/store/orders/{orderId}/invoice', { summary: 'GST invoice PDF for a delivered or completed order', ok: 'pdf', auth: true });
+path('get', '/outlet/{outletId}/orders/{orderId}/invoice', { summary: 'GST invoice PDF, for reprints', ok: 'pdf', auth: true });
 path('get', '/store/me/orders', { summary: 'The signed-in customer\'s orders, newest first', query: z.object({ cursor: z.string().optional() }), ok: Page(R.OrderSummary), auth: true });
 path('post', '/store/orders/{orderId}/reorder', { summary: 'Cart from a past order, minus items no longer available', ok: R.ReorderCart, auth: true });
 path('post', '/store/orders/{orderId}/rating', { summary: 'Rate a delivered or collected order, once', body: R.RatingRequest, ok: null, status: 204, auth: true });

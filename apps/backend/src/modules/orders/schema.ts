@@ -68,3 +68,21 @@ export const ratings = o.table('ratings', {
   comment: text('comment'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+export type InvoiceSnapshot = {
+  outlet: { name: string; address: string; gstin: string; fssaiNo: string };
+  orderNumber: string; type: 'delivery' | 'takeaway'; paymentMethod: 'online' | 'cod'; deliverTo: string | null;
+  lines: Array<{ name: string; qty: number; unitPricePaise: number; lineTotalPaise: number; discountPaise: number; taxRateBp: number; taxPaise: number }>;
+  subtotalPaise: number; discountPaise: number; packagingPaise: number; packagingTaxPaise: number;
+  deliveryFeePaise: number; deliveryTaxPaise: number; taxPaise: number; totalPaise: number;
+};
+export const invoices = pgSchema('orders').table('invoices', {
+  orderId: uuid('order_id').primaryKey(),
+  brandId: uuid('brand_id').notNull(),
+  outletId: uuid('outlet_id').notNull(),
+  number: text('number').notNull(),
+  fy: text('fy').notNull(),
+  seq: integer('seq').notNull(),
+  snapshot: jsonb('snapshot').$type<InvoiceSnapshot>().notNull(),
+  issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+});
