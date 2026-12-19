@@ -2,6 +2,7 @@ import { OpenAPIRegistry, OpenApiGeneratorV31, type RouteConfig } from '@asteaso
 import * as A from './auth.js';
 import * as C from './catalogue.js';
 import * as O from './outlets.js';
+import * as Q from './quotes.js';
 import { Page } from './common.js';
 import { ErrorBody } from './errors.js';
 import * as T from './tenant.js';
@@ -67,6 +68,7 @@ path('put', '/outlet/{outletId}/status', { summary: 'Open, pause or close an out
 path('patch', '/outlet/{outletId}/stock', { summary: 'Mark items and modifiers out of stock or back in stock', body: C.StockUpdate, ok: C.StockUpdate, auth: true });
 path('post', '/store/serviceability', { summary: 'Find the outlet that delivers to a location, with fee and ETA', body: O.ServiceabilityRequest, ok: O.Serviceability });
 path('get', '/store/outlets/{outletId}/menu', { summary: 'Outlet menu; supports If-None-Match', ok: C.Menu });
+path('post', '/store/quotes', { summary: 'Price a cart; returns a quote signed for 10 minutes', body: Q.QuoteRequest, ok: Q.Quote, auth: true });
 path('get', '/health', { summary: 'Liveness', ok: z.object({ ok: z.boolean() }) });
 
 const doc = new OpenApiGeneratorV31(r.definitions).generateDocument({

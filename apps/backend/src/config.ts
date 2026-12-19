@@ -14,6 +14,8 @@ const Env = z.object({
   /** JSON object {kid: spki pem} of keys still accepted while rotating. */
   JWT_PUBLIC_KEYS: z.string().optional(),
   OTP_SECRET: z.string().min(16).default('dev-otp-secret-change-me'),
+  /** Signs quotes. Falls back to OTP_SECRET so staging needs no new variable; set its own value before go-live. */
+  QUOTE_SECRET: z.string().min(16).optional(),
   GOOGLE_MAPS_API_KEY: z.string().optional(),
   /** Vercel Blob store token, added by the Blob integration. Item photo uploads are refused without it. */
   BLOB_READ_WRITE_TOKEN: z.string().optional(),

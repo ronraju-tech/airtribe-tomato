@@ -111,6 +111,13 @@ const CASES: Record<string, Check | string> = {
     const res = await http().post('/v1/store/serviceability').set('Host', s.a.host).send(s.b.location);
     expect(res.body.error.code).toBe('NOT_SERVICEABLE');
   },
+  'POST /v1/store/quotes': async (s) => {
+    // Brand B's outlet is invisible on brand A's store, and a brand B customer token is refused on brand A.
+    const res = await http().post('/v1/store/quotes').set('Host', s.a.host).send({ outletId: s.b.outletId, type: 'delivery', deliverTo: s.b.location, items: [{ itemId: s.b.outletId, qty: 1 }] });
+    expect(['NOT_SERVICEABLE', 'ITEM_OUT_OF_STOCK']).toContain(res.body.error.code);
+    const c = await customerToken(app, s.b.host, '+919812345678');
+    expect((await http().post('/v1/store/quotes').set('Host', s.a.host).set(bearer(c.accessToken)).send({ outletId: s.a.outletId, type: 'takeaway', items: [{ itemId: s.a.outletId, qty: 1 }] })).status).toBe(403);
+  },
   'GET /v1/store/outlets/:outletId/menu': async (s) => {
     expect((await http().get(`/v1/store/outlets/${s.b.outletId}/menu`).set('Host', s.a.host)).status).toBe(404);
   },

@@ -1,8 +1,8 @@
 import type { Customer } from '@airtribe/contracts';
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import { ctx, db, DomainError, emit } from '../platform/platform.public.js';
-import { customers } from './schema.js';
+import { coupons, customers, redemptions } from './schema.js';
 
 const toCustomer = (c: typeof customers.$inferSelect): Customer => ({ id: c.id, phone: c.phone, name: c.name, email: c.email, marketingConsent: c.marketingConsent });
 
@@ -23,4 +23,18 @@ export async function findOrCreateCustomer(phone: string): Promise<Customer> {
 export async function getCustomer(id: string): Promise<Customer | null> {
   const [c] = await db().select().from(customers).where(eq(customers.id, id));
   return c && !c.deletedAt ? toCustomer(c) : null;
+}
+
+/** A coupon of this brand by code (case-insensitive), or null. */
+export async function findCoupon(code: string) {
+  const [c] = await db().select().from(coupons).where(sql`upper(${coupons.code}) = upper(${code})`);
+  return c ?? null;
+}
+
+/** What coupon rules need about a customer: past orders and this coupon's held or redeemed uses. */
+export async function customerCouponStats(customerId: string, couponId: string) {
+  const [c] = await db().select({ orderCount: customers.orderCount }).from(customers).where(eq(customers.id, customerId));
+  const [u] = await db().select({ n: count() }).from(redemptions)
+    .where(and(eq(redemptions.customerId, customerId), eq(redemptions.couponId, couponId), inArray(redemptions.status, ['held', 'redeemed'])));
+  return { orderCount: c?.orderCount ?? 0, couponUses: Number(u?.n ?? 0) };
 }
