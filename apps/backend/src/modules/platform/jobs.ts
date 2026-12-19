@@ -107,8 +107,10 @@ export async function listDeadJobs(limit = 100) {
   return rows;
 }
 
+/** Puts a dead job back in the queue; false if there is no dead job with this id. */
 export async function replayDeadJob(id: string) {
-  await platformDb().execute(sql`update platform.jobs set dead_at = null, attempts = 0, run_at = now(), last_error = null where id = ${id} and dead_at is not null`);
+  const { rows } = await platformDb().execute(sql`update platform.jobs set dead_at = null, attempts = 0, run_at = now(), last_error = null where id = ${id} and dead_at is not null returning 1`);
+  return rows.length > 0;
 }
 
 /** Deletes published outbox rows and finished jobs older than 7 days (LLD 8.1). */

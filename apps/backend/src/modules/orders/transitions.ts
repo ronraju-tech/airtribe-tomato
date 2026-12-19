@@ -1,6 +1,6 @@
 import { and, eq, inArray, type SQL } from 'drizzle-orm';
 import { db, DomainError, emit } from '../platform/platform.public.js';
-import { refusal, RULES, type ActorType, type OrderAction, type OrderStatus } from './domain/machine.js';
+import { refusal, RULES, TERMINAL, type ActorType, type OrderAction, type OrderStatus } from './domain/machine.js';
 import { orderEvents, orders, type OrderRow } from './schema.js';
 
 export type Actor = { type: ActorType; id?: string | null };
@@ -49,4 +49,23 @@ export async function transition(orderId: string, action: OrderAction, actor: Ac
   });
   if (rule.event) await emit(rule.event, orderId, { orderId, outletId: next.outletId, customerId: next.customerId, totalPaise: next.totalPaise, from: current.status, to: next.status, reason: opts.reason ?? null });
   return next;
+}
+
+const FORCED = { CANCELLED: 'order.cancelled', DELIVERED: 'order.delivered', COMPLETED: 'order.completed' } as const;
+/**
+ * Support override (LLD 4.6): moves an open order to an end state outside the normal rules, with the same event
+ * as the normal path so refunds, coupons, invoices and notifications follow. The caller audits it.
+ */
+export async function forceStatus(orderId: string, to: keyof typeof FORCED, actor: Actor, reason: string) {
+  const [current] = await db().select().from(orders).where(eq(orders.id, orderId)).for('update');
+  if (!current) throw new DomainError('NOT_FOUND', 'Order not found');
+  if (TERMINAL.includes(current.status)) throw new DomainError('INVALID_TRANSITION', `The order is already ${current.status}`, { status: current.status });
+  if ((to === 'DELIVERED' && current.type !== 'delivery') || (to === 'COMPLETED' && current.type !== 'takeaway')) {
+    throw new DomainError('INVALID_TRANSITION', `A ${current.type} order cannot be ${to}`);
+  }
+  const ended = to === 'CANCELLED' ? { cancelReason: reason, cancelledBy: actor.type } : { completedAt: new Date() };
+  const [next] = await db().update(orders).set({ status: to, version: current.version + 1, ...ended }).where(eq(orders.id, orderId)).returning();
+  await db().insert(orderEvents).values({ brandId: next!.brandId, orderId, fromStatus: current.status, toStatus: to, actorType: actor.type, actorId: actor.id ?? null, reason });
+  await emit(FORCED[to], orderId, { orderId, outletId: next!.outletId, customerId: next!.customerId, totalPaise: next!.totalPaise, from: current.status, to, reason });
+  return { before: current.status, after: to };
 }

@@ -6,6 +6,7 @@ import * as D from './delivery.js';
 import * as CP from './coupons.js';
 import * as CM from './campaigns.js';
 import * as RP from './reports.js';
+import * as PL from './platform.js';
 import * as S from './staff.js';
 import * as M from './me.js';
 import * as O from './outlets.js';
@@ -30,8 +31,8 @@ function path(method: RouteConfig['method'], p: string, opts: { summary: string;
     request: {
       ...(opts.body ? { body: json(opts.body) } : {}),
       ...(opts.query ? { query: opts.query } : {}),
-      // Every {name} in the path is a uuid path parameter.
-      ...(p.includes('{') ? { params: z.object(Object.fromEntries([...p.matchAll(/\{(\w+)\}/g)].map((m) => [m[1]!, z.uuid()]))) } : {}),
+      // {somethingId} path parameters are uuids, except job ids; others ({action}) are plain strings.
+      ...(p.includes('{') ? { params: z.object(Object.fromEntries([...p.matchAll(/\{(\w+)\}/g)].map((m) => [m[1]!, m[1]!.endsWith('Id') && m[1] !== 'jobId' ? z.uuid() : z.string()]))) } : {}),
     },
     responses: {
       [opts.status ?? 200]: opts.ok === 'pdf' ? { description: 'PDF', content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } } }
@@ -57,6 +58,11 @@ path('post', '/platform/brands/{brandId}/domains', { summary: 'Add a host for a 
 path('get', '/platform/fake-3pl/jobs', { summary: 'Fake 3PL jobs, newest first', ok: z.object({ items: z.array(D.FakeDeliveryJob) }), auth: true });
 path('post', '/platform/fake-3pl/jobs/{partnerJobId}/{action}', { summary: 'Move a fake 3PL job: assign, arrive, pickup, deliver or fail', body: D.DriveFakeJob, ok: D.FakeDeliveryJob, auth: true });
 path('put', '/platform/brands/{brandId}/flags', { summary: 'Set feature flags', body: T.SetFlags, ok: T.SetFlags, auth: true });
+path('get', '/platform/stuck-orders', { summary: 'Open orders past their expected time, across brands', ok: z.object({ items: z.array(PL.StuckOrder) }), auth: true });
+path('post', '/platform/orders/{orderId}/force-status', { summary: 'Support override with a reason; audited', body: PL.ForceStatusRequest, ok: z.object({ status: z.string() }), auth: true });
+path('post', '/platform/impersonate', { summary: 'A 30 minute brand manager token for support; audited', body: PL.ImpersonateRequest, ok: PL.ImpersonationToken, auth: true });
+path('get', '/platform/dead-jobs', { summary: 'Jobs that used up their retries', ok: z.object({ items: z.array(PL.DeadJob) }), auth: true });
+path('post', '/platform/dead-jobs/{jobId}/replay', { summary: 'Run a dead job again; audited', ok: null, status: 204, auth: true });
 path('get', '/admin/outlets', { summary: 'List outlets', ok: Page(O.Outlet), auth: true });
 path('post', '/admin/outlets', { summary: 'Create an outlet', body: O.OutletInput, ok: O.Outlet, status: 201, auth: true });
 path('patch', '/admin/outlets/{outletId}', { summary: 'Update an outlet', body: O.OutletPatch, ok: O.Outlet, auth: true });
