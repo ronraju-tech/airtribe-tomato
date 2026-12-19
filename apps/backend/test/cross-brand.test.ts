@@ -128,6 +128,14 @@ const CASES: Record<string, Check | string> = {
       .send({ quoteId: crypto.randomUUID(), signature: 'x', paymentMethod: 'cod' });
     expect(res.status).toBe(403);
   },
+  'GET /v1/store/orders/:orderId': async (s) => {
+    // Same phone on brand A cannot read the brand B order, and a brand B token is refused on brand A's host.
+    const o = await bOrder(s);
+    const a = await customerToken(app, s.a.host, '+919812345678');
+    expect((await http().get(`/v1/store/orders/${o}`).set('Host', s.a.host).set(bearer(a.accessToken))).status).toBe(404);
+    const b = await customerToken(app, s.b.host, '+919812345678');
+    expect((await http().get(`/v1/store/orders/${o}`).set('Host', s.a.host).set(bearer(b.accessToken))).status).toBe(403);
+  },
   'POST /v1/store/orders/:orderId/payment/verify': async (s) => {
     const c = await customerToken(app, s.b.host, '+919812345678');
     const res = await http().post(`/v1/store/orders/${crypto.randomUUID()}/payment/verify`).set('Host', s.a.host).set(bearer(c.accessToken)).send({ razorpayOrderId: 'o', razorpayPaymentId: 'p', signature: 's' });

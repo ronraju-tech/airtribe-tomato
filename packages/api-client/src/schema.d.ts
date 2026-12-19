@@ -2328,6 +2328,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/store/orders/{orderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in customer's order with lines and status timeline */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    orderId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoreOrder"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/store/orders/{orderId}/payment/verify": {
         parameters: {
             query?: never;
@@ -3226,6 +3273,53 @@ export interface components {
             /** @enum {string} */
             paymentMethod: "online" | "cod";
             customerNote?: string;
+        };
+        StoreOrder: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** Format: uuid */
+            outletId: string;
+            /** @enum {string} */
+            type: "delivery" | "takeaway";
+            status: string;
+            /** @enum {string} */
+            paymentMethod: "online" | "cod";
+            createdAt: string;
+            acceptedAt: string | null;
+            prepTimeMin: number | null;
+            customerNote: string | null;
+            subtotalPaise: number;
+            discountPaise: number;
+            packagingPaise: number;
+            deliveryFeePaise: number;
+            taxPaise: number;
+            totalPaise: number;
+            address: {
+                label?: string | null;
+                line1: string;
+                line2?: string | null;
+                landmark?: string | null;
+                pincode?: string | null;
+            } | null;
+            lines: {
+                /** Format: uuid */
+                itemId: string;
+                name: string;
+                qty: number;
+                unitPricePaise: number;
+                lineTotalPaise: number;
+                modifiers: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    pricePaise: number;
+                }[];
+            }[];
+            timeline: {
+                status: string;
+                at: string;
+            }[];
         };
         OrderStatusResponse: {
             /** Format: uuid */

@@ -50,6 +50,11 @@ describe('place order', () => {
     expect(o).toMatchObject({ status: 'PENDING_PAYMENT', total_paise: String(q.totalPaise), line1: '12 MG Road' });
     expect(await rows(sql`select qty, name from orders.order_items where order_id = ${res.body.orderId}`)).toEqual([{ qty: 2, name: 'Paneer Bowl' }]);
     expect(await rows(sql`select status, provider from payments.payments where order_id = ${res.body.orderId}`)).toEqual([{ status: 'created', provider: 'fake' }]);
+
+    const got = (await as(http().get(`/v1/store/orders/${res.body.orderId}`)).expect(200)).body;
+    expect(got).toMatchObject({ number: res.body.number, status: 'PENDING_PAYMENT', totalPaise: q.totalPaise, address: { line1: '12 MG Road' }, lines: [{ name: 'Paneer Bowl', qty: 2 }], timeline: [{ status: 'PENDING_PAYMENT' }] });
+    token = (await customerToken(app, s.a.host, '+919800000001')).accessToken;
+    expect((await as(http().get(`/v1/store/orders/${res.body.orderId}`))).status).toBe(404);
   });
 
   it('places COD orders straight away with consecutive numbers and holds the coupon', async () => {
