@@ -2,11 +2,12 @@ import { and, eq, sql } from 'drizzle-orm';
 import { markPaid } from '../orders/orders.public.js';
 import { db, DomainError, emit, logger, platformDb, withBrand } from '../platform/platform.public.js';
 import { paymentProvider } from './payments.js';
+import { applyRefundWebhook } from './refunds.js';
 import type { PaymentEvent } from './ports.js';
 import { payments } from './schema.js';
 
 /** Applies a gateway event to its payment row and the order, in a brand transaction. Repeats are no-ops. */
-export async function applyPaymentEvent(e: Exclude<PaymentEvent, { kind: 'ignored' }>) {
+export async function applyPaymentEvent(e: Extract<PaymentEvent, { kind: 'captured' | 'failed' }>) {
   const [p] = await db().select().from(payments).where(eq(payments.providerOrderId, e.providerOrderId)).for('update');
   if (!p) throw new DomainError('NOT_FOUND', 'Payment not found');
   if (p.status === 'captured') return p;
@@ -39,7 +40,9 @@ export async function processWebhook(provider: string, eventId: string) {
     select payload, processed_at from platform.webhook_inbox where provider = ${provider} and event_id = ${eventId}`);
   if (!row || row.processed_at) return;
   const e = paymentProvider().parseWebhook(row.payload);
-  if (e.kind !== 'ignored') {
+  if (e.kind === 'refund_processed' || e.kind === 'refund_failed') {
+    await applyRefundWebhook(e);
+  } else if (e.kind !== 'ignored') {
     const { rows: [owner] } = await platformDb().execute<{ brand_id: string }>(sql`select brand_id from payments.payments where provider_order_id = ${e.providerOrderId}`);
     if (owner) await withBrand(owner.brand_id, () => applyPaymentEvent(e));
     else logger.warn({ provider, eventId, providerOrderId: e.providerOrderId }, 'webhook for an unknown gateway order');

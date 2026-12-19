@@ -49,11 +49,20 @@ export class RazorpayPayments implements PaymentProvider {
   }
 
   parseWebhook(body: unknown): PaymentEvent {
-    const b = body as { event?: string; payload?: { payment?: { entity?: RzpPayment } } };
+    const b = body as { event?: string; payload?: { payment?: { entity?: RzpPayment }; refund?: { entity?: { id: string } } } };
     const p = b.payload?.payment?.entity;
     if (b.event === 'payment.captured' && p) return { kind: 'captured', providerOrderId: p.order_id, providerPaymentId: p.id, amountPaise: p.amount, method: p.method ?? null };
     if (b.event === 'payment.failed' && p) return { kind: 'failed', providerOrderId: p.order_id, providerPaymentId: p.id, failureCode: p.error_code ?? null };
+    const r = b.payload?.refund?.entity;
+    if (b.event === 'refund.processed' && r) return { kind: 'refund_processed', providerRefundId: r.id };
+    if (b.event === 'refund.failed' && r) return { kind: 'refund_failed', providerRefundId: r.id };
     return { kind: 'ignored', type: b.event ?? 'unknown' };
+  }
+
+  // shortcut: no reverse_all yet; add it once the Route spike settles how transfers unwind (HLD open question 1).
+  async refund(i: { providerPaymentId: string; amountPaise: number; receipt: string }) {
+    const r = await this.call<{ id: string }>('POST', `/payments/${encodeURIComponent(i.providerPaymentId)}/refund`, { amount: i.amountPaise, speed: 'normal', receipt: i.receipt });
+    return { providerRefundId: r.id };
   }
 
   async fetchPayment(providerOrderId: string) {

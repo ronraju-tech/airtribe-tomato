@@ -52,3 +52,8 @@ export async function getAddress(customerId: string, addressId: string): Promise
 export async function holdCoupon(i: { couponId: string; customerId: string; orderId: string; discountPaise: number }) {
   await db().insert(redemptions).values({ id: uuidv7(), brandId: ctx()!.brandId!, ...i, status: 'held' });
 }
+
+/** Gives a held coupon use back when its order is cancelled or rejected. */
+export async function releaseCoupon(orderId: string) {
+  await db().update(redemptions).set({ status: 'released' }).where(and(eq(redemptions.orderId, orderId), eq(redemptions.status, 'held')));
+}

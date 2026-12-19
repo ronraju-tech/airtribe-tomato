@@ -14,6 +14,12 @@ export class FakePayments extends RazorpayPayments {
     return { providerOrderId: `order_fake_${uuidv7().replaceAll('-', '')}` };
   }
 
+  readonly refunds: { providerPaymentId: string; amountPaise: number; receipt: string }[] = [];
+  override async refund(i: { providerPaymentId: string; amountPaise: number; receipt: string }) {
+    this.refunds.push(i);
+    return { providerRefundId: `rfnd_fake_${uuidv7().replaceAll('-', '')}` };
+  }
+
   override async fetchPayment(providerOrderId: string) {
     const c = this.captured.get(providerOrderId);
     return { captured: !!c, providerPaymentId: c?.providerPaymentId ?? null, amountPaise: c?.amountPaise ?? 0 };
