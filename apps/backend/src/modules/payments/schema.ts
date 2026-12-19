@@ -13,3 +13,17 @@ export const payments = pgSchema('payments').table('payments', {
   failureCode: text('failure_code'),
   capturedAt: timestamp('captured_at', { withTimezone: true }),
 });
+
+export const refunds = pgSchema('payments').table('refunds', {
+  id: uuid('id').primaryKey(),
+  brandId: uuid('brand_id').notNull(),
+  paymentId: uuid('payment_id').notNull(),
+  orderId: uuid('order_id').notNull(),
+  amountPaise: bigint('amount_paise', { mode: 'number' }).notNull(),
+  reason: text('reason').notNull(),
+  actorType: text('actor_type').notNull(),
+  actorId: text('actor_id'),
+  providerRefundId: text('provider_refund_id'),
+  status: text('status', { enum: ['requested', 'processed', 'failed'] }).notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
+});
