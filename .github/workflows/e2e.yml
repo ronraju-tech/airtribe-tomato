@@ -1,0 +1,74 @@
+name: E2E
+# Playwright across the web store, outlet console and admin app, against the API started in the job with demo data.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      MIGRATION_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      APP_USER_PASSWORD: e2e-user
+      APP_PLATFORM_PASSWORD: e2e-platform
+      DATABASE_URL: postgres://app_user:e2e-user@localhost:5432/postgres
+      DATABASE_URL_PLATFORM: postgres://app_platform:e2e-platform@localhost:5432/postgres
+      REDIS_URL: redis://localhost:6379/0
+      SEED_STAFF_PASSWORD: e2e-staff-password
+      DEMO_STAFF_OTP: '123456'
+      DEMO_OTP: '123456'
+      NODE_ENV: development
+      LOG_LEVEL: warn
+      # Spice Route Kitchen, Indiranagar from the demo seed (ids are fixed).
+      STORE_BRAND_ID: 990fa874-b31b-5c8e-beac-21fa6923424e
+      STORE_OUTLET_ID: 9d424e40-6ee9-5e84-8fcf-f57232334ffa
+      API_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: node apps/backend/dist/migrate.js
+      - run: DATABASE_URL="$DATABASE_URL_PLATFORM" node apps/backend/dist/demo-seed.js
+      - name: Keep the test outlet open around the clock
+        run: |
+          psql "$MIGRATION_DATABASE_URL" -c "update outlets.outlet_hours set opens = '00:00', closes = '23:59' where outlet_id = '$STORE_OUTLET_ID'"
+          psql "$MIGRATION_DATABASE_URL" -c "update outlets.outlets set status = 'open', paused_until = null where id = '$STORE_OUTLET_ID'"
+      - name: Start the apps
+        run: |
+          (cd apps/backend && nohup node dist/main.js > ../../api.log 2>&1 &)
+          (cd apps/web && nohup npx next start -p 3001 > ../../web.log 2>&1 &)
+          (cd apps/console && nohup npx vite preview --port 5175 --strictPort > ../../console.log 2>&1 &)
+          (cd apps/admin && nohup npx vite preview --port 5174 --strictPort > ../../admin.log 2>&1 &)
+          for url in localhost:3000/v1/health localhost:3001 localhost:5175 localhost:5174; do
+            for i in $(seq 60); do curl -fs "$url" > /dev/null && break; sleep 1; done
+            curl -fs "$url" > /dev/null || { echo "$url did not start"; tail -50 *.log; exit 1; }
+          done
+      - run: pnpm --filter @airtribe/e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter @airtribe/e2e e2e
+        env:
+          SEED_STAFF_PASSWORD: e2e-staff-password
+      - if: failure()
+        run: tail -100 api.log web.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: e2e/playwright-report }

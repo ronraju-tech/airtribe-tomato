@@ -1,0 +1,41 @@
+# Maestro flow (T55): menu → cart → OTP sign-in → cash takeaway order → tracking.
+# Needs a dev build of the demo brand pointed at staging (apiUrl in brands/demo.json) with DEMO_STAFF_OTP set there.
+#   maestro test apps/mobile/.maestro/order-flow.yaml -e OTP=<demo otp>
+appId: com.airtribe.demo
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Add"
+    timeout: 20000
+- tapOn:
+    text: "Add"
+    index: 0
+- runFlow:
+    when:
+      visible: "Add to cart"
+    commands:
+      - tapOn: "Add to cart"
+- tapOn: "View cart.*"
+- runFlow:
+    when:
+      visible: "Mobile number"
+    commands:
+      - tapOn: "Mobile number"
+      - inputText: "9000000000"
+      - tapOn: "Send code"
+      - tapOn: "Code"
+      - inputText: ${OTP}
+      - tapOn: "Verify"
+- tapOn: "Pick up"
+- tapOn: "Note for the kitchen"
+- inputText: "maestro"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Place order.*"
+    timeout: 15000
+- tapOn: "Place order.*"
+- extendedWaitUntil:
+    visible: "Order #.*"
+    timeout: 20000
+- assertVisible: "Back to menu"
