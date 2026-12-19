@@ -1,5 +1,5 @@
-import { and, eq } from 'drizzle-orm';
-import { DomainError, platformDb, redis } from '../platform/platform.public.js';
+import { and, eq, sql } from 'drizzle-orm';
+import { ctx, db, DomainError, platformDb, redis } from '../platform/platform.public.js';
 import { brandDomains, brands, featureFlags } from './schema.js';
 
 export type ResolvedBrand = {
@@ -66,4 +66,13 @@ export async function isFeatureOn(id: string, key: string) {
 export async function invalidateBrandCache(id: string) {
   const domains = await platformDb().select({ host: brandDomains.host }).from(brandDomains).where(eq(brandDomains.brandId, id));
   await redis().del(idKey(id), ...domains.map((d) => hostKey(d.host)));
+}
+
+/** Allocates the next order number for the current brand, e.g. MZ-100001, in the caller's transaction (LLD 5.3). */
+export async function nextOrderNumber(): Promise<{ number: string; gatewayAccountId: string | null }> {
+  const brandId = ctx()?.brandId;
+  if (!brandId) throw new Error('nextOrderNumber needs a brand transaction');
+  const [b] = await db().update(brands).set({ orderSeq: sql`${brands.orderSeq} + 1` }).where(eq(brands.id, brandId)).returning({ seq: brands.orderSeq, prefix: brands.orderPrefix, gatewayAccountId: brands.gatewayAccountId });
+  if (!b) throw new Error('Brand not found');
+  return { number: `${b.prefix}-${b.seq}`, gatewayAccountId: b.gatewayAccountId };
 }

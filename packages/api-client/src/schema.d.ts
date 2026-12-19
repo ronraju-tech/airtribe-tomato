@@ -1874,6 +1874,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/store/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Place an order from a signed quote; needs an Idempotency-Key header */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["PlaceOrderRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PlacedOrder"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/store/me": {
         parameters: {
             query?: never;
@@ -2592,6 +2641,27 @@ export interface components {
                 modifierIds?: string[];
             }[];
             couponCode?: string;
+        };
+        PlacedOrder: {
+            /** Format: uuid */
+            orderId: string;
+            number: string;
+            /** @enum {string} */
+            status: "PENDING_PAYMENT" | "PLACED";
+            payment: {
+                provider: string;
+                providerOrderId: string;
+                amountPaise: number;
+                keyId: string;
+            } | null;
+        };
+        PlaceOrderRequest: {
+            /** Format: uuid */
+            quoteId: string;
+            signature: string;
+            /** @enum {string} */
+            paymentMethod: "online" | "cod";
+            customerNote?: string;
         };
         MePatch: {
             name?: string | null;

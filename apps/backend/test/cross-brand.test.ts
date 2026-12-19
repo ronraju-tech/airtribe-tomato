@@ -121,6 +121,13 @@ const CASES: Record<string, Check | string> = {
   'GET /v1/store/outlets/:outletId/menu': async (s) => {
     expect((await http().get(`/v1/store/outlets/${s.b.outletId}/menu`).set('Host', s.a.host)).status).toBe(404);
   },
+  'POST /v1/store/orders': async (s) => {
+    // A brand B customer token is refused on brand A's host, before the quote is even looked at.
+    const c = await customerToken(app, s.b.host, '+919812345678');
+    const res = await http().post('/v1/store/orders').set('Host', s.a.host).set(bearer(c.accessToken)).set('Idempotency-Key', crypto.randomUUID())
+      .send({ quoteId: crypto.randomUUID(), signature: 'x', paymentMethod: 'cod' });
+    expect(res.status).toBe(403);
+  },
   'GET /v1/store/me': async (s) => {
     // A brand B customer token is refused on brand A's host.
     const c = await customerToken(app, s.b.host, '+919812345678');

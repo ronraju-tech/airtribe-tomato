@@ -1725,6 +1725,88 @@
           "items"
         ]
       },
+      "PlacedOrder": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING_PAYMENT",
+              "PLACED"
+            ]
+          },
+          "payment": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "provider": {
+                "type": "string"
+              },
+              "providerOrderId": {
+                "type": "string"
+              },
+              "amountPaise": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "keyId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "provider",
+              "providerOrderId",
+              "amountPaise",
+              "keyId"
+            ]
+          }
+        },
+        "required": [
+          "orderId",
+          "number",
+          "status",
+          "payment"
+        ]
+      },
+      "PlaceOrderRequest": {
+        "type": "object",
+        "properties": {
+          "quoteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "online",
+              "cod"
+            ]
+          },
+          "customerNote": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "quoteId",
+          "signature",
+          "paymentMethod"
+        ]
+      },
       "MePatch": {
         "type": "object",
         "properties": {
@@ -3704,6 +3786,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/store/orders": {
+      "post": {
+        "summary": "Place an order from a signed quote; needs an Idempotency-Key header",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrder"
                 }
               }
             }

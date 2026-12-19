@@ -1,1 +1,1 @@
-export { verifyQuote } from './quotes.js';
+export { useQuote, verifyQuote } from './quotes.js';
