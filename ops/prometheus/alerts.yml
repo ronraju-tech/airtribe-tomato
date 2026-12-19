@@ -1,0 +1,58 @@
+# On-call alerts (LLD 8.6). Load into Grafana Cloud alerting (Prometheus rule format) or any Prometheus.
+# Every alert links its runbook in docs/runbooks.md and is unit tested: promtool test rules alerts.test.yml
+groups:
+  - name: airtribe
+    rules:
+      - alert: PaymentSuccessLow
+        expr: airtribe_payment_success_ratio_10m < 0.85
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: 'Payment success {{ $value | humanizePercentage }} over the last 10 minutes'
+          runbook: docs/runbooks.md#paymentsuccesslow
+      - alert: OrderPastTimer
+        expr: airtribe_orders_stuck > 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: '{{ $value }} order(s) past their expected time for 5 minutes'
+          runbook: docs/runbooks.md#orderpasttimer
+      - alert: PartnerCircuitOpen
+        expr: max by (vendor) (airtribe_circuit_open) == 1
+        labels: { severity: page }
+        annotations:
+          summary: 'Circuit open for {{ $labels.vendor }}'
+          runbook: docs/runbooks.md#partnercircuitopen
+      - alert: OutboxLag
+        expr: airtribe_outbox_lag_seconds > 30
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: 'Oldest unpublished event is {{ $value | humanizeDuration }} old'
+          runbook: docs/runbooks.md#outboxlag
+      - alert: QueueJobAge
+        expr: max by (handler) (airtribe_queue_oldest_job_age_seconds) > 120
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: '{{ $labels.handler }} jobs waiting {{ $value | humanizeDuration }}'
+          runbook: docs/runbooks.md#queuejobage
+      - alert: OutletConsoleOffline
+        expr: max by (outlet_id, outlet) (airtribe_outlet_console_offline) == 1
+        labels: { severity: page }
+        annotations:
+          summary: 'Console offline for 5+ minutes at open outlet {{ $labels.outlet }}'
+          runbook: docs/runbooks.md#outletconsoleoffline
+      - alert: DeadJobs
+        expr: increase(airtribe_dead_jobs[15m]) > 0
+        labels: { severity: ticket }
+        annotations:
+          summary: 'A job used up its retries'
+          runbook: docs/runbooks.md#deadjobs
+      - alert: MetricsScrapeDown
+        expr: up{job="airtribe-api"} == 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: 'Grafana cannot scrape /v1/metrics, so the alerts above are blind'
+          runbook: docs/runbooks.md#metricsscrapedown

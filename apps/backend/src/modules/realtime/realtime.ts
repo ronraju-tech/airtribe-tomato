@@ -3,7 +3,7 @@ import type { AccessClaims } from '@airtribe/contracts';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Emitter } from '@socket.io/redis-emitter';
 import type { Redis } from 'ioredis';
-import { Server } from 'socket.io';
+import { Server, type Socket } from 'socket.io';
 import { verifyAccess } from '../identity/identity.public.js';
 import { orderOwner } from '../orders/orders.public.js';
 import { getOutlet, OUTLET_ROLES } from '../outlets/outlets.public.js';
@@ -38,6 +38,16 @@ export async function authorizeRoom(c: AccessClaims, msg: { outletId?: unknown; 
   throw new DomainError('VALIDATION_FAILED', 'Join with outletId (staff) or orderId (customer)');
 }
 
+/** Redis sorted set outletId -> last time a console was connected (ms), for the console-offline alert (LLD 8.6). */
+export const CONSOLE_SEEN_KEY = 'console:seen';
+const seen = (outletId: string) => redis().zadd(CONSOLE_SEEN_KEY, Date.now(), outletId).catch(() => 0);
+
+function watchConsole(socket: Socket, outletId: string) {
+  void seen(outletId);
+  const t = setInterval(() => void seen(outletId), 60_000);
+  socket.once('disconnect', () => { clearInterval(t); void seen(outletId); });
+}
+
 export function attachRealtime(server: HttpServer) {
   clients = [redis().duplicate(), redis().duplicate()];
   io = new Server(server, { path: '/rt', transports: ['websocket'], serveClient: false, cors: { origin: true }, adapter: createAdapter(clients[0]!, clients[1]!) });
@@ -49,6 +59,7 @@ export function attachRealtime(server: HttpServer) {
       try {
         const room = await authorizeRoom(socket.data.claims as AccessClaims, msg ?? {});
         await socket.join(room);
+        if (room.startsWith('outlet:')) watchConsole(socket, room.slice(7));
         ack?.({ ok: true, room });
       } catch (e) {
         ack?.({ ok: false, error: e instanceof DomainError ? e.code : 'INTERNAL' });
@@ -70,3 +81,6 @@ export function publish(room: string, event: string, data: Record<string, unknow
   (emitter ??= new Emitter(redis())).to(room).emit(event, data);
 }
 export const resetEmitter = () => { emitter = undefined; };
+
+/** WebSocket clients on this process. */
+export const wsConnections = () => io?.engine.clientsCount ?? 0;

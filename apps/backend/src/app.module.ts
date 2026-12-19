@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { HealthController } from './http/health.controller.js';
+import { MetricsController } from './http/metrics.controller.js';
 import { DeadJobsController } from './http/ops.controller.js';
 import { PipelineGuard } from './http/pipeline.guard.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
@@ -22,7 +23,7 @@ import { TenantModule } from './modules/tenant/tenant.module.js';
 
 @Module({
   imports: [TenantModule, IdentityModule, OutletsModule, CatalogueModule, PricingModule, CrmModule, PrivacyModule, OrdersModule, PaymentsModule, DeliveryModule, NotificationsModule, CampaignsModule, AnalyticsModule, RealtimeModule],
-  controllers: [HealthController, DeadJobsController],
+  controllers: [HealthController, DeadJobsController, MetricsController],
   providers: [
     { provide: APP_GUARD, useClass: PipelineGuard },
     { provide: APP_INTERCEPTOR, useClass: DbContextInterceptor },

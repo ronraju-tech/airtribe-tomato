@@ -29,6 +29,8 @@ const Env = z.object({
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
   /** Store requests a minute per client IP. Raise it only on the environment a load test runs against. */
   STORE_RATE_LIMIT: z.coerce.number().int().positive().default(120),
+  /** Bearer token Grafana Cloud sends to scrape /v1/metrics. Without it the endpoint answers 404. */
+  METRICS_TOKEN: z.string().min(16).optional(),
   SENTRY_DSN: z.string().optional(),
   LOG_LEVEL: z.string().default('info'),
 });

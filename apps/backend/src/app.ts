@@ -17,6 +17,8 @@ export async function createApp() {
   app.use((req: PipelineRequest, res: Response, next: NextFunction) => {
     req.traceId = trace.getActiveSpan()?.spanContext().traceId ?? randomUUID().replace(/-/g, '');
     res.setHeader('x-trace-id', req.traceId);
+    res.setHeader('x-content-type-options', 'nosniff');
+    res.setHeader('cross-origin-resource-policy', 'same-origin');
     next();
   });
   app.use(pinoHttp({ logger, customProps: (req) => ({ traceId: (req as PipelineRequest).traceId }), autoLogging: { ignore: (req) => req.url === '/v1/health' } }));

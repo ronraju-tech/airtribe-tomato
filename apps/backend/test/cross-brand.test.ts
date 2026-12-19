@@ -72,6 +72,10 @@ const CASES: Record<string, Check | string> = {
   'GET /v1/platform/stuck-orders': async (s) => platformOnly(s, (t) => http().get('/v1/platform/stuck-orders').set(bearer(t))),
   'POST /v1/platform/orders/:orderId/force-status': async (s) => platformOnly(s, (t) => http().post(`/v1/platform/orders/${s.b.outletId}/force-status`).set(bearer(t)).send({ status: 'CANCELLED', reason: 'testing' }), 404),
   'POST /v1/platform/impersonate': async (s) => platformOnly(s, (t) => http().post('/v1/platform/impersonate').set(bearer(t)).send({ brandId: s.b.id, reason: 'testing' })),
+  'GET /v1/metrics': async (s) => {
+    // Not a tenant route: brand tokens of any role are refused without the scrape token.
+    expect((await http().get('/v1/metrics').set(bearer(await aStaff(s)))).status).toBe(404);
+  },
   'GET /v1/platform/dead-jobs': async (s) => platformOnly(s, (t) => http().get('/v1/platform/dead-jobs').set(bearer(t))),
   'POST /v1/platform/dead-jobs/:jobId/replay': async (s) => platformOnly(s, (t) => http().post('/v1/platform/dead-jobs/x/replay').set(bearer(t)), 404),
   'GET /v1/platform/reconciliation': async (s) => platformOnly(s, (t) => http().get('/v1/platform/reconciliation?date=2026-12-17').set(bearer(t))),

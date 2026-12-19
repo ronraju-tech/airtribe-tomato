@@ -8,26 +8,29 @@ import { forceStatus } from './transitions.js';
 const STUCK_AFTER_MIN = { PENDING_PAYMENT: 30, PLACED: 5, ACCEPTED: 60, RIDER_ASSIGNED: 60, READY: 45, PICKED_UP: 90 };
 const cases = sql.join(Object.entries(STUCK_AFTER_MIN).map(([s, m]) => sql`when ${s} then ${m}::int`), sql` `);
 
+/** Open orders past their expected time in their status, across brands; also the orders_stuck metric. */
+export async function stuckOrders(limit = 200) {
+  const { rows } = await platformDb().execute<{ id: string; brand_id: string; brand_name: string; outlet_id: string; number: string; type: 'delivery' | 'takeaway'; status: string; since: Date }>(sql`
+    select o.id, o.brand_id, b.name as brand_name, o.outlet_id, o.number, o.type, o.status, coalesce(e.since, o.created_at) as since
+    from orders.orders o join tenant.brands b on b.id = o.brand_id
+    cross join lateral (select max(at) as since from orders.order_events where order_id = o.id) e -- the last status change
+    where o.status not in ('DELIVERED','COMPLETED','CANCELLED','REJECTED')
+      and coalesce(e.since, o.created_at) < now() - make_interval(mins => case o.status ${cases} end)
+    order by 8 limit ${limit}`);
+  const now = Date.now();
+  return rows.map((r) => {
+    const since = new Date(r.since);
+    return { id: r.id, brandId: r.brand_id, brandName: r.brand_name, outletId: r.outlet_id, number: r.number, type: r.type, status: r.status, since: since.toISOString(), minutes: Math.floor((now - since.getTime()) / 60_000) };
+  });
+}
+
 /** Platform support order tools (LLD 4.6), across brands through app_platform. */
 @Controller('v1/platform')
 @AccessRule({ brand: 'none', auth: 'staff', roles: PLATFORM_ROLES })
 export class PlatformOrdersController {
   @Get('stuck-orders')
   async stuck() {
-    const { rows } = await platformDb().execute<{ id: string; brand_id: string; brand_name: string; outlet_id: string; number: string; type: 'delivery' | 'takeaway'; status: string; since: Date }>(sql`
-      select o.id, o.brand_id, b.name as brand_name, o.outlet_id, o.number, o.type, o.status, coalesce(e.since, o.created_at) as since
-      from orders.orders o join tenant.brands b on b.id = o.brand_id
-      cross join lateral (select max(at) as since from orders.order_events where order_id = o.id) e -- the last status change
-      where o.status not in ('DELIVERED','COMPLETED','CANCELLED','REJECTED')
-        and coalesce(e.since, o.created_at) < now() - make_interval(mins => case o.status ${cases} end)
-      order by 8 limit 200`);
-    const now = Date.now();
-    return {
-      items: rows.map((r) => {
-        const since = new Date(r.since);
-        return { id: r.id, brandId: r.brand_id, brandName: r.brand_name, outletId: r.outlet_id, number: r.number, type: r.type, status: r.status, since: since.toISOString(), minutes: Math.floor((now - since.getTime()) / 60_000) };
-      }),
-    };
+    return { items: await stuckOrders() };
   }
 
   @Post('orders/:orderId/force-status')

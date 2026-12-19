@@ -1,0 +1,16 @@
+name: Alert rules
+# Checks and unit-tests the on-call alert rules whenever they change.
+on:
+  pull_request:
+    paths: ['ops/prometheus/**']
+  push:
+    branches: [main]
+    paths: ['ops/prometheus/**']
+
+jobs:
+  promtool:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "$PWD/ops/prometheus:/w" -w /w --entrypoint promtool prom/prometheus:v3.5.0 check rules alerts.yml
+      - run: docker run --rm -v "$PWD/ops/prometheus:/w" -w /w --entrypoint promtool prom/prometheus:v3.5.0 test rules alerts.test.yml
