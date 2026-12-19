@@ -1,0 +1,23 @@
+name: Migrate database
+# Run from the Actions tab. Needs repo secrets MIGRATION_DATABASE_URL (Neon direct owner URL),
+# APP_USER_PASSWORD and APP_PLATFORM_PASSWORD (set on the app roles the first migration creates).
+on:
+  workflow_dispatch:
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=@airtribe/backend
+      - run: node apps/backend/dist/migrate.js
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          APP_USER_PASSWORD: ${{ secrets.APP_USER_PASSWORD }}
+          APP_PLATFORM_PASSWORD: ${{ secrets.APP_PLATFORM_PASSWORD }}
