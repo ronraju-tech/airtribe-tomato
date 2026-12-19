@@ -1,1 +1,1 @@
-export { resolveBrandByHost, getBrand, getBrandSettings, isFeatureOn, requireActiveBrand, type ResolvedBrand } from './tenant.service.js';
+export { resolveBrandByHost, getBrand, getBrandSettings, isFeatureOn, nextOrderNumber, requireActiveBrand, type ResolvedBrand } from './tenant.service.js';

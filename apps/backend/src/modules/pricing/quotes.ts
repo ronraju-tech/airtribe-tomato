@@ -75,3 +75,10 @@ export async function verifyQuote(quoteId: string, signature: string, now = new 
   if (want.length !== got.length || !timingSafeEqual(want, got)) throw new DomainError('QUOTE_CHANGED', 'Quote signature does not match');
   return q;
 }
+
+/** Verifies a quote and marks it used, so it can back exactly one order. */
+export async function useQuote(quoteId: string, signature: string, now = new Date()) {
+  const q = await verifyQuote(quoteId, signature, now);
+  await db().update(quotes).set({ usedAt: now }).where(eq(quotes.id, q.id));
+  return q;
+}

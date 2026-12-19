@@ -47,3 +47,8 @@ export async function getAddress(customerId: string, addressId: string): Promise
   if (!a) throw new DomainError('NOT_FOUND', 'Address not found');
   return toAddress(a);
 }
+
+/** Holds a coupon use for an order until it is redeemed on delivery or released on cancel (LLD 5.1). */
+export async function holdCoupon(i: { couponId: string; customerId: string; orderId: string; discountPaise: number }) {
+  await db().insert(redemptions).values({ id: uuidv7(), brandId: ctx()!.brandId!, ...i, status: 'held' });
+}
