@@ -186,6 +186,7 @@ const CASES: Record<string, Check | string> = {
     const res = await http().post(`/v1/store/orders/${crypto.randomUUID()}/payment/verify`).set('Host', s.a.host).set(bearer(c.accessToken)).send({ razorpayOrderId: 'o', razorpayPaymentId: 'p', signature: 's' });
     expect(res.status).toBe(403);
   },
+  ...Object.fromEntries(['sales', 'hourly', 'items', 'coupons', 'delivery', 'repeat'].map((r) => [`GET /v1/admin/reports/${r}`, NO_BRAND_DATA('takes no ids; every query runs under RLS, so only the token brand\'s rows are read')])),
   'GET /v1/admin/segments': async (s) => { await bSegment(s); expect((await http().get('/v1/admin/segments').set(bearer(await owner(s.a))).expect(200)).body.items).toEqual([]); },
   'POST /v1/admin/segments': async (s) => {
     const seg = await bSegment(s);

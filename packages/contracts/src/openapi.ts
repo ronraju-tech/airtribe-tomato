@@ -5,6 +5,7 @@ import * as C from './catalogue.js';
 import * as D from './delivery.js';
 import * as CP from './coupons.js';
 import * as CM from './campaigns.js';
+import * as RP from './reports.js';
 import * as S from './staff.js';
 import * as M from './me.js';
 import * as O from './outlets.js';
@@ -69,6 +70,14 @@ path('post', '/admin/coupons', { summary: 'Create a coupon', body: CP.CouponInpu
 path('patch', '/admin/coupons/{couponId}', { summary: 'Edit, pause or resume a coupon', body: CP.CouponPatch, ok: CP.Coupon, auth: true });
 path('delete', '/admin/coupons/{couponId}', { summary: 'Archive a coupon', ok: null, status: 204, auth: true });
 path('get', '/admin/coupons/{couponId}/stats', { summary: 'Coupon uses and discount given', ok: CP.CouponStats, auth: true });
+// The refines live on ReportQuery; the spec shows its plain fields.
+const RQ = z.object({ from: z.string(), to: z.string(), outletId: z.uuid().optional(), format: z.enum(['json', 'csv']).optional() });
+path('get', '/admin/reports/sales', { summary: 'Orders and sales per outlet per IST day; format=csv returns text/csv', query: RQ, ok: RP.SalesReport, auth: true });
+path('get', '/admin/reports/hourly', { summary: 'Orders and sales per IST hour; format=csv returns text/csv', query: RQ, ok: RP.HourlyReport, auth: true });
+path('get', '/admin/reports/items', { summary: 'Items sold in completed orders; format=csv returns text/csv', query: RQ, ok: RP.ItemsReport, auth: true });
+path('get', '/admin/reports/coupons', { summary: 'Redemptions and discount per coupon; format=csv returns text/csv', query: RQ, ok: RP.CouponsReport, auth: true });
+path('get', '/admin/reports/delivery', { summary: 'Delivery jobs per partner with assign and drop times; format=csv returns text/csv', query: RQ, ok: RP.DeliveryReport, auth: true });
+path('get', '/admin/reports/repeat', { summary: 'New and repeat customers per month; format=csv returns text/csv', query: RQ, ok: RP.RepeatReport, auth: true });
 path('get', '/admin/segments', { summary: 'List customer segments', ok: Page(CM.Segment), auth: true });
 path('post', '/admin/segments', { summary: 'Create a segment', body: CM.SegmentInput, ok: CM.Segment, status: 201, auth: true });
 path('put', '/admin/segments/{segmentId}', { summary: 'Replace a segment', body: CM.SegmentInput, ok: CM.Segment, auth: true });
