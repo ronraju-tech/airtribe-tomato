@@ -213,6 +213,10 @@ const CASES: Record<string, Check | string> = {
     const c = await customerToken(app, s.b.host, '+919812345678');
     expect((await http().post('/v1/store/me/addresses').set('Host', s.a.host).set(bearer(c.accessToken)).send({ line1: 'x', location: s.a.location })).status).toBe(403);
   },
+  'POST /v1/store/me/devices': async (s) => {
+    const c = await customerToken(app, s.b.host, '+919812345678');
+    expect((await http().post('/v1/store/me/devices').set('Host', s.a.host).set(bearer(c.accessToken)).send({ token: 'tok-12345678', platform: 'web' })).status).toBe(403);
+  },
   'PATCH /v1/store/me/addresses/:addressId': async (s) => {
     const id = await bAddress(s);
     const a = await customerToken(app, s.a.host, '+919812345678');

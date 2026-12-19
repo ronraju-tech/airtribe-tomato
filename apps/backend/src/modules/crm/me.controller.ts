@@ -1,10 +1,10 @@
-import { AddressInput, AddressPatch, MePatch, Uuid, z } from '@airtribe/contracts';
+import { AddressInput, AddressPatch, DeviceRegistration, MePatch, Uuid, z } from '@airtribe/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Req } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import { AccessRule, db, DomainError, type PipelineRequest, Zod } from '../platform/platform.public.js';
 import { getAddress, getCustomer, toAddress } from './crm.public.js';
-import { addressCols, addresses, customers } from './schema.js';
+import { addressCols, addresses, customers, deviceTokens } from './schema.js';
 
 const AddressId = new Zod(Uuid);
 /** Profile and saved addresses for the signed-in customer (LLD 4.3, T23). */
@@ -24,6 +24,14 @@ export class StoreMeController {
     const consent = body.marketingConsent === undefined ? {} : { consentAt: new Date() };
     if (Object.keys(body).length) await db().update(customers).set({ ...body, ...consent, updatedAt: new Date() }).where(eq(customers.id, req.auth!.sub));
     return this.me(req);
+  }
+
+  /** Registers a push token; a token moves to whoever signed in on that device last. */
+  @Post('devices')
+  @HttpCode(204)
+  async device(@Req() req: PipelineRequest, @Body(new Zod(DeviceRegistration)) b: DeviceRegistration) {
+    const row = { brandId: req.brandId!, customerId: req.auth!.sub, platform: b.platform, lastSeenAt: new Date() };
+    await db().insert(deviceTokens).values({ token: b.token, ...row }).onConflictDoUpdate({ target: deviceTokens.token, set: row });
   }
 
   @Get('addresses')

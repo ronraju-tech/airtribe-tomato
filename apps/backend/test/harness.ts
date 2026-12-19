@@ -3,7 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Redis } from 'ioredis';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
-import { sms } from '../src/modules/notifications/notifications.public.js';
+import { calls, push, sms } from '../src/modules/notifications/notifications.public.js';
 import { closeDb } from '../src/modules/platform/db.js';
 import { closeRedis } from '../src/modules/platform/redis.js';
 import { seedDemo, type Seed } from '../src/seed.js';
@@ -16,13 +16,17 @@ export async function resetData(): Promise<Seed> {
   const { rows } = await c.query<{ t: string }>(`
     select format('%I.%I', schemaname, tablename) as t from pg_tables
     where schemaname in ('tenant','identity','crm','platform','audit','outlets','catalogue','orders','payments','delivery','notifications','analytics')
-      and tablename <> 'schema_migrations'`);
+      and tablename <> 'schema_migrations' and format('%I.%I', schemaname, tablename) <> 'notifications.templates'`);
   if (rows.length) await c.query(`truncate ${rows.map((r) => r.t).join(', ')} cascade`);
+  await c.query('delete from notifications.templates where brand_id is not null'); // keep the platform defaults the migration seeded
   await c.end();
   const r = new Redis(process.env.REDIS_URL!);
   await r.flushdb();
   await r.quit();
   sms.sent!.length = 0;
+  push.sent!.length = 0;
+  push.invalid!.clear();
+  calls.made!.length = 0;
   return seedDemo();
 }
 

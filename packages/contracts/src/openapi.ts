@@ -91,6 +91,7 @@ path('post', '/store/orders/{orderId}/payment/verify', { summary: 'Checkout succ
 path('post', '/hooks/razorpay', { summary: 'Razorpay webhook (X-Razorpay-Signature over the raw body)', ok: z.object({ ok: z.boolean() }) });
 path('get', '/store/me', { summary: 'The signed-in customer', ok: A.Customer, auth: true });
 path('patch', '/store/me', { summary: 'Update name, email or marketing consent', body: M.MePatch, ok: A.Customer, auth: true });
+path('post', '/store/me/devices', { summary: 'Register a push token for the signed-in customer', body: M.DeviceRegistration, ok: null, status: 204, auth: true });
 path('get', '/store/me/addresses', { summary: 'Saved addresses', ok: Page(M.Address), auth: true });
 path('post', '/store/me/addresses', { summary: 'Save an address', body: M.AddressInput, ok: M.Address, status: 201, auth: true });
 path('patch', '/store/me/addresses/{addressId}', { summary: 'Edit a saved address', body: M.AddressPatch, ok: M.Address, auth: true });

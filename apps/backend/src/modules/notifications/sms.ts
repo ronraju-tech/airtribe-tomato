@@ -1,6 +1,6 @@
 import { logger } from '../platform/platform.public.js';
 
-/** SMS port (LLD 6.3). The MSG91 or Gupshup adapter lands with T40; until then the fake is used everywhere. */
+/** SMS port (LLD 6.3). The MSG91 or Gupshup adapter needs an account and registered DLT templates; until then the fake is used everywhere. */
 export interface SmsProvider {
   send(i: { to: string; dltTemplateId: string; senderId: string; vars: string[] }): Promise<{ messageId: string }>;
 }

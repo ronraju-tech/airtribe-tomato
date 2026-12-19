@@ -22,3 +22,6 @@ export const AddressInput = z
 export const AddressPatch = z.object(addressFields).partial().openapi('AddressPatch');
 export const Address = z.object({ id: Uuid, ...addressFields }).openapi('Address');
 export type Address = z.infer<typeof Address>;
+
+export const DeviceRegistration = z.object({ token: z.string().min(8).max(4096), platform: z.enum(['android', 'ios', 'web']) }).openapi('DeviceRegistration');
+export type DeviceRegistration = z.infer<typeof DeviceRegistration>;

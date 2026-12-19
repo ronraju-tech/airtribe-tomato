@@ -2,7 +2,7 @@ import type { Address, Customer } from '@airtribe/contracts';
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import { ctx, db, DomainError, emit } from '../platform/platform.public.js';
-import { addressCols, addresses, coupons, customers, redemptions } from './schema.js';
+import { addressCols, addresses, coupons, customers, deviceTokens, redemptions } from './schema.js';
 
 const toCustomer = (c: typeof customers.$inferSelect): Customer => ({ id: c.id, phone: c.phone, name: c.name, email: c.email, marketingConsent: c.marketingConsent });
 
@@ -56,4 +56,13 @@ export async function holdCoupon(i: { couponId: string; customerId: string; orde
 /** Gives a held coupon use back when its order is cancelled or rejected. */
 export async function releaseCoupon(orderId: string) {
   await db().update(redemptions).set({ status: 'released' }).where(and(eq(redemptions.orderId, orderId), eq(redemptions.status, 'held')));
+}
+
+/** The customer's push tokens. */
+export const customerTokens = async (customerId: string) =>
+  (await db().select({ token: deviceTokens.token }).from(deviceTokens).where(eq(deviceTokens.customerId, customerId))).map((t) => t.token);
+
+/** Drops tokens the push provider reported as invalid. */
+export async function dropTokens(tokens: string[]) {
+  if (tokens.length) await db().delete(deviceTokens).where(inArray(deviceTokens.token, tokens));
 }
