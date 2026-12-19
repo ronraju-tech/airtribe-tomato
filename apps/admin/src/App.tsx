@@ -1,6 +1,7 @@
 import { Shell } from '@airtribe/ui';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { api, getSession, onSession, refresh, setSession } from './api.js';
+import { Campaigns } from './pages/Campaigns.js';
 import { Coupons } from './pages/Coupons.js';
 import { Login } from './pages/Login.js';
 import { Menu } from './pages/Menu.js';
@@ -8,6 +9,7 @@ import { OutletDetail } from './pages/OutletDetail.js';
 import { Outlets } from './pages/Outlets.js';
 import { FakeDelivery } from './pages/FakeDelivery.js';
 import { PlatformBrands } from './pages/PlatformBrands.js';
+import { Reports } from './pages/Reports.js';
 import { Staff } from './pages/Staff.js';
 
 const useHash = () => {
@@ -30,7 +32,7 @@ export function App() {
   const brandStaff = !!session.brandId && session.roles.some((r) => ['brand_owner', 'brand_manager', 'platform_admin'].includes(r));
   const owner = !!session.brandId && session.roles.some((r) => r === 'brand_owner' || r === 'platform_admin');
   const nav = [
-    ...(brandStaff ? [{ href: '#/menu', label: 'Menu' }, { href: '#/outlets', label: 'Outlets' }, { href: '#/coupons', label: 'Coupons' }] : []),
+    ...(brandStaff ? [{ href: '#/menu', label: 'Menu' }, { href: '#/outlets', label: 'Outlets' }, { href: '#/coupons', label: 'Coupons' }, { href: '#/campaigns', label: 'Campaigns' }, { href: '#/reports', label: 'Reports' }] : []),
     ...(owner ? [{ href: '#/staff', label: 'Staff' }] : []),
     ...(platform ? [{ href: '#/platform/brands', label: 'Brands (platform)' }, { href: '#/platform/fake-3pl', label: 'Fake delivery' }] : []),
   ];
@@ -41,6 +43,8 @@ export function App() {
   else if (brandStaff && outlet) page = <OutletDetail id={outlet} />;
   else if (brandStaff && hash.startsWith('#/outlets')) page = <Outlets />;
   else if (brandStaff && hash.startsWith('#/coupons')) page = <Coupons />;
+  else if (brandStaff && hash.startsWith('#/campaigns')) page = <Campaigns />;
+  else if (brandStaff && hash.startsWith('#/reports')) page = <Reports />;
   else if (owner && hash.startsWith('#/staff')) page = <Staff />;
   else if (platform && hash.startsWith('#/platform/brands')) page = <PlatformBrands />;
   else if (platform && hash.startsWith('#/platform/fake-3pl')) page = <FakeDelivery />;
