@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { actionsFor, endOfServiceDay, needsOwnRider } from './orders.js';
+import { actionsFor, endOfServiceDay, linkState, needsOwnRider } from './orders.js';
 
 it('offers the right buttons per status', () => {
   const d = { type: 'delivery' as const, ownRider: false };
@@ -23,4 +23,11 @@ it('raises the own-rider banner only when the partner job is lost', () => {
 it('ends the service day at 4 AM IST', () => {
   expect(endOfServiceDay(new Date('2026-12-19T15:00:00Z'))).toBe('2026-12-19T22:30:00.000Z'); // 20:30 IST -> 04:00 IST next day
   expect(endOfServiceDay(new Date('2026-12-19T21:00:00Z'))).toBe('2026-12-19T22:30:00.000Z'); // 02:30 IST -> 04:00 IST same night
+});
+
+it('says how fresh the inbox is', () => {
+  expect(linkState({ online: true, socket: true, lastLoadFailed: false })).toBe('live');
+  expect(linkState({ online: true, socket: false, lastLoadFailed: false })).toBe('polling');
+  expect(linkState({ online: true, socket: true, lastLoadFailed: true })).toBe('offline');
+  expect(linkState({ online: false, socket: true, lastLoadFailed: false })).toBe('offline');
 });

@@ -31,3 +31,22 @@ export function endOfServiceDay(now = new Date()): string {
 }
 
 export const minutesAgo = (iso: string, now = Date.now()) => Math.max(0, Math.floor((now - Date.parse(iso)) / 60_000));
+
+export type Link = 'live' | 'polling' | 'offline';
+/**
+ * How fresh the inbox is (T54). Offline: the device has no network or the last refresh failed. Polling: REST works
+ * but the realtime socket is down, so new orders show up within the poll interval instead of at once.
+ */
+export function linkState(i: { online: boolean; socket: boolean; lastLoadFailed: boolean }): Link {
+  if (!i.online || i.lastLoadFailed) return 'offline';
+  return i.socket ? 'live' : 'polling';
+}
+
+/** The inbox is kept per outlet so a reload without network still shows the last known orders. */
+export const cacheKey = (outletId: string) => `airtribe.console.orders.${outletId}`;
+export function readCache(outletId: string): { orders: Order[]; at: string } | null {
+  try { return JSON.parse(localStorage.getItem(cacheKey(outletId)) ?? 'null') as { orders: Order[]; at: string } | null; } catch { return null; }
+}
+export function writeCache(outletId: string, orders: Order[], at = new Date().toISOString()) {
+  try { localStorage.setItem(cacheKey(outletId), JSON.stringify({ orders, at })); } catch { /* storage full or blocked: the cache is a nicety */ }
+}

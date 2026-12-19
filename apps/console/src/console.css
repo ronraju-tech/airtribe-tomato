@@ -12,3 +12,5 @@
 .badge.open { background: #dcfce7; } .badge.paused { background: #fef3c7; } .badge.closed { background: #fee2e2; }
 .stock li { display: flex; justify-content: space-between; align-items: center; padding: .4rem 0; border-bottom: 1px solid #f3f4f6; }
 .banner { background: #b91c1c; color: #fff; padding: .5rem .75rem; border-radius: 6px; font-weight: 600; }
+.banner.offline { background: #92400e; }
+.banner.polling { background: #1e3a8a; font-weight: 500; }
