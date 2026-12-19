@@ -1,0 +1,29 @@
+name: Load test
+# Manual only. Read load/README.md first: it places real orders on the target.
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: API base URL (staging only), required: true }
+      brand_id: { description: Brand id, required: true }
+      outlet_id: { description: Outlet id (open for the whole run), required: true }
+      duration: { description: How long, default: 30m }
+      scale: { description: Share of the full rate, 1 = 3000 menu reads/s and 300 orders/min, default: '1' }
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - run: k6 run --no-usage-report --summary-export=summary.json load/orders-and-menu.js
+        env:
+          BASE_URL: ${{ inputs.url }}
+          BRAND_ID: ${{ inputs.brand_id }}
+          OUTLET_ID: ${{ inputs.outlet_id }}
+          DURATION: ${{ inputs.duration }}
+          SCALE: ${{ inputs.scale }}
+          DEMO_OTP: ${{ secrets.DEMO_OTP }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: k6-summary, path: summary.json }

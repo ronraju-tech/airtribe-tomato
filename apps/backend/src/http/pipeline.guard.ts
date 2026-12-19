@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { verifyAccess } from '../modules/identity/identity.public.js';
 import { type Access, DomainError, type PipelineRequest, rateLimit } from '../modules/platform/platform.public.js';
 import { getBrand, requireActiveBrand, resolveBrandByHost } from '../modules/tenant/tenant.public.js';
+import { config } from '../config.js';
 
 const OUTLET_ROLES = new Set(['outlet_manager', 'outlet_staff']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -20,7 +21,7 @@ export class PipelineGuard implements CanActivate {
     if (!access) throw new DomainError('FORBIDDEN', 'Route has no access rule');
     const req = context.switchToHttp().getRequest<PipelineRequest>();
     const ip = req.ip ?? 'unknown';
-    if (access.limit === 'store') await rateLimit(`store:${ip}`, 120, 60);
+    if (access.limit === 'store') await rateLimit(`store:${ip}`, config().STORE_RATE_LIMIT, 60);
 
     // TenantGuard
     if (access.brand === 'host') {
