@@ -9,6 +9,7 @@
     "start": "node dist/main.js",
     "migrate": "node dist/migrate.js",
     "seed": "node dist/seed.js",
+    "seed:demo": "node dist/demo-seed.js",
     "test": "vitest run"
   },
   "devDependencies": {
