@@ -47,6 +47,6 @@ export async function transition(orderId: string, action: OrderAction, actor: Ac
   await db().insert(orderEvents).values({
     brandId: next.brandId, orderId, fromStatus: current.status, toStatus: next.status, actorType: actor.type, actorId: actor.id ?? null, reason: opts.reason ?? null,
   });
-  if (rule.event) await emit(rule.event, orderId, { orderId, outletId: next.outletId, customerId: next.customerId, from: current.status, to: next.status, reason: opts.reason ?? null });
+  if (rule.event) await emit(rule.event, orderId, { orderId, outletId: next.outletId, customerId: next.customerId, totalPaise: next.totalPaise, from: current.status, to: next.status, reason: opts.reason ?? null });
   return next;
 }

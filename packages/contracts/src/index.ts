@@ -10,4 +10,5 @@ export * from './quotes.js';
 export * from './me.js';
 export * from './orders.js';
 export * from './console.js';
+export * from './coupons.js';
 export * from './delivery.js';
