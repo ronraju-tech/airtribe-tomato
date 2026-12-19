@@ -81,6 +81,7 @@ path('post', '/store/serviceability', { summary: 'Find the outlet that delivers 
 path('get', '/store/outlets/{outletId}/menu', { summary: 'Outlet menu; supports If-None-Match', ok: C.Menu });
 path('post', '/store/quotes', { summary: 'Price a cart; returns a quote signed for 10 minutes', body: Q.QuoteRequest, ok: Q.Quote, auth: true });
 path('post', '/store/orders', { summary: 'Place an order from a signed quote; needs an Idempotency-Key header', body: R.PlaceOrderRequest, ok: R.PlacedOrder, status: 201, auth: true });
+path('get', '/store/orders/{orderId}', { summary: 'The signed-in customer\'s order with lines and status timeline', ok: R.StoreOrder, auth: true });
 path('post', '/store/orders/{orderId}/payment/verify', { summary: 'Checkout success callback; places the order before the webhook arrives', body: R.PaymentVerifyRequest, ok: R.OrderStatusResponse, auth: true });
 path('post', '/hooks/razorpay', { summary: 'Razorpay webhook (X-Razorpay-Signature over the raw body)', ok: z.object({ ok: z.boolean() }) });
 path('get', '/store/me', { summary: 'The signed-in customer', ok: A.Customer, auth: true });
