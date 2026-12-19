@@ -46,3 +46,14 @@ export async function processWebhook(provider: string, eventId: string) {
   }
   await platformDb().execute(sql`update platform.webhook_inbox set processed_at = now() where provider = ${provider} and event_id = ${eventId}`);
 }
+
+/** Asks the gateway once whether an unpaid order was paid after all, and applies it if so (payment timer, LLD 5.2). */
+export async function reconcilePayment(orderId: string): Promise<boolean> {
+  const [p] = await db().select().from(payments).where(eq(payments.orderId, orderId));
+  if (!p?.providerOrderId) return false;
+  if (p.status === 'captured') return true;
+  const r = await paymentProvider().fetchPayment(p.providerOrderId);
+  if (!r.captured) return false;
+  await applyPaymentEvent({ kind: 'captured', providerOrderId: p.providerOrderId, providerPaymentId: r.providerPaymentId!, amountPaise: r.amountPaise, method: null });
+  return true;
+}
