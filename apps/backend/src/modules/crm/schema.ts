@@ -19,6 +19,7 @@ export const customers = pgSchema('crm').table('customers', {
   lastOrderAt: timestamp('last_order_at', { withTimezone: true }),
   lifetimePaise: bigint('lifetime_paise', { mode: 'number' }).notNull().default(0),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

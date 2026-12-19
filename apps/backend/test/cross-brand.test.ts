@@ -271,6 +271,11 @@ const CASES: Record<string, Check | string> = {
     const c = await customerToken(app, s.b.host, '+919812345678');
     expect((await http().get('/v1/store/me').set('Host', s.a.host).set(bearer(c.accessToken))).status).toBe(403);
   },
+  'POST /v1/store/me/data-requests': async (s) => {
+    // A brand B customer token cannot export or delete on brand A's host.
+    const c = await customerToken(app, s.b.host, '+919812345678');
+    expect((await http().post('/v1/store/me/data-requests').set('Host', s.a.host).set(bearer(c.accessToken)).send({ kind: 'delete' })).status).toBe(403);
+  },
   'PATCH /v1/store/me': async (s) => {
     const c = await customerToken(app, s.b.host, '+919812345678');
     expect((await http().patch('/v1/store/me').set('Host', s.a.host).set(bearer(c.accessToken)).send({ name: 'x' })).status).toBe(403);

@@ -37,3 +37,9 @@ export async function rotateRefresh(token: string): Promise<{ subject: Subject; 
 export async function revokeRefresh(token: string) {
   await platformDb().update(refreshTokens).set({ revokedAt: new Date() }).where(and(eq(refreshTokens.tokenHash, sha256(token)), isNull(refreshTokens.revokedAt)));
 }
+
+/** Signs a subject out everywhere: revokes every live refresh token. Access tokens lapse on their own. */
+export async function revokeSubject(subjectType: 'customer' | 'staff', subjectId: string) {
+  await platformDb().update(refreshTokens).set({ revokedAt: new Date() })
+    .where(and(eq(refreshTokens.subjectType, subjectType), eq(refreshTokens.subjectId, subjectId), isNull(refreshTokens.revokedAt)));
+}

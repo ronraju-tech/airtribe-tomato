@@ -1,0 +1,64 @@
+name: ZAP API scan
+# OWASP ZAP active scan of every route in the OpenAPI spec, against the API started in the job with demo data.
+# Kept apart from the CI "check" so a new finding never blocks a merge; it fails this workflow instead.
+# Tune or silence a rule in .zap/rules.tsv (rule id, IGNORE|WARN|FAIL, reason).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['.github/workflows/zap.yml', '.zap/**']
+  schedule:
+    - cron: '30 21 * * 0' # Mondays 03:00 IST
+  workflow_dispatch:
+
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      MIGRATION_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      APP_USER_PASSWORD: zap-user
+      APP_PLATFORM_PASSWORD: zap-platform
+      DATABASE_URL: postgres://app_user:zap-user@localhost:5432/postgres
+      DATABASE_URL_PLATFORM: postgres://app_platform:zap-platform@localhost:5432/postgres
+      REDIS_URL: redis://localhost:6379/0
+      SEED_STAFF_PASSWORD: zap-staff-password
+      NODE_ENV: development
+      LOG_LEVEL: warn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=@airtribe/backend
+      - run: node apps/backend/dist/migrate.js
+      - run: DATABASE_URL="$DATABASE_URL_PLATFORM" node apps/backend/dist/demo-seed.js
+      - name: Start the API
+        run: |
+          nohup node apps/backend/dist/main.js > api.log 2>&1 &
+          for i in $(seq 30); do curl -fs localhost:3000/v1/health && exit 0; sleep 1; done
+          cat api.log; exit 1
+      - uses: zaproxy/action-api-scan@v0.9.0
+        with:
+          target: /zap/wrk/packages/contracts/openapi.json
+          format: openapi
+          cmd_options: '-O http://localhost:3000 -c .zap/rules.tsv -I'
+          rules_file_name: .zap/rules.tsv
+          allow_issue_writing: false
+          fail_action: true
+      - if: failure()
+        run: tail -100 api.log
