@@ -605,6 +605,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/fake-3pl/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fake 3PL jobs, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["FakeDeliveryJob"][];
+                        };
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/fake-3pl/jobs/{partnerJobId}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a fake 3PL job: assign, arrive, pickup, deliver or fail */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    partnerJobId: string;
+                    action: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DriveFakeJob"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FakeDeliveryJob"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/brands/{brandId}/flags": {
         parameters: {
             query?: never;
@@ -2937,6 +3036,29 @@ export interface components {
         };
         AddDomain: {
             host: string;
+        };
+        FakeDeliveryJob: {
+            partnerJobId: string;
+            clientRef: string;
+            /** @enum {string} */
+            status: "requested" | "assigned" | "arrived_pickup" | "picked_up" | "delivered" | "cancelled" | "failed";
+            pickup: {
+                name: string;
+                lat: number;
+                lng: number;
+            };
+            drop: {
+                address: string;
+                lat: number;
+                lng: number;
+            };
+            codAmountPaise: number;
+            reason: string | null;
+            createdAt: string;
+            updatedAt: string;
+        };
+        DriveFakeJob: {
+            reason?: string;
         };
         SetFlags: {
             flags: {

@@ -1,3 +1,4 @@
+import type { DeliveryRequest } from '../src/modules/delivery/ports.js';
 import type { INestApplication } from '@nestjs/common';
 import { Redis } from 'ioredis';
 import request from 'supertest';
@@ -60,3 +61,11 @@ export function routes(app: INestApplication): string[] {
     .flatMap((l) => Object.keys(l.route!.methods).filter((m) => m !== '_all').map((m) => `${m.toUpperCase()} ${l.route!.path}`))
     .sort();
 }
+
+/** A delivery request for the fake 3PL. */
+export const fakeRequest = (clientRef: string): DeliveryRequest & { clientRef: string } => ({
+  clientRef,
+  pickup: { name: 'Outlet', phone: '+919800000000', address: 'MG Road', lat: 12.97, lng: 77.59 },
+  drop: { name: 'Asha', phone: '+919812345678', address: '12 Park St', lat: 12.99, lng: 77.61 },
+  orderValuePaise: 50000, codAmountPaise: 0, itemsSummary: '1 x Classic', readyAt: new Date(),
+});

@@ -508,6 +508,102 @@
           "host"
         ]
       },
+      "FakeDeliveryJob": {
+        "type": "object",
+        "properties": {
+          "partnerJobId": {
+            "type": "string"
+          },
+          "clientRef": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "assigned",
+              "arrived_pickup",
+              "picked_up",
+              "delivered",
+              "cancelled",
+              "failed"
+            ]
+          },
+          "pickup": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "lat": {
+                "type": "number"
+              },
+              "lng": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "name",
+              "lat",
+              "lng"
+            ]
+          },
+          "drop": {
+            "type": "object",
+            "properties": {
+              "address": {
+                "type": "string"
+              },
+              "lat": {
+                "type": "number"
+              },
+              "lng": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "address",
+              "lat",
+              "lng"
+            ]
+          },
+          "codAmountPaise": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "partnerJobId",
+          "clientRef",
+          "status",
+          "pickup",
+          "drop",
+          "codAmountPaise",
+          "reason",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "DriveFakeJob": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
       "SetFlags": {
         "type": "object",
         "properties": {
@@ -3008,6 +3104,110 @@
                     "host",
                     "brandId"
                   ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/platform/fake-3pl/jobs": {
+      "get": {
+        "summary": "Fake 3PL jobs, newest first",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FakeDeliveryJob"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/platform/fake-3pl/jobs/{partnerJobId}/{action}": {
+      "post": {
+        "summary": "Move a fake 3PL job: assign, arrive, pickup, deliver or fail",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "partnerJobId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "action",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveFakeJob"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FakeDeliveryJob"
                 }
               }
             }

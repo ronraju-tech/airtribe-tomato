@@ -9,3 +9,4 @@ export { Idempotent } from './idempotency.js';
 export { Zod } from './validate.js';
 export { AccessRule, BRAND_ROLES, PLATFORM_ROLES, type Access, type PipelineRequest } from './http.js';
 export { audit } from './audit.js';
+export { vendorFetch, circuitOpen, resetCircuits } from './vendor-http.js';
