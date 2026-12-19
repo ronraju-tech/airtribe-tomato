@@ -16,6 +16,8 @@ const Env = z.object({
   OTP_SECRET: z.string().min(16).default('dev-otp-secret-change-me'),
   /** Staging only: a fixed 6-digit staff OTP, accepted only for the seeded demo accounts (DEMO_STAFF_DOMAIN). */
   DEMO_STAFF_OTP: z.string().regex(/^\d{6}$/).optional(),
+  /** Signs quotes. Falls back to OTP_SECRET so staging needs no new variable; set its own value before go-live. */
+  QUOTE_SECRET: z.string().min(16).optional(),
   GOOGLE_MAPS_API_KEY: z.string().optional(),
   /** Vercel Blob store token, added by the Blob integration. Item photo uploads are refused without it. */
   BLOB_READ_WRITE_TOKEN: z.string().optional(),

@@ -1825,6 +1825,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/store/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Price a cart; returns a quote signed for 10 minutes */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["QuoteRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Quote"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/health": {
         parameters: {
             query?: never;
@@ -2264,6 +2313,44 @@ export interface components {
                     }[];
                 }[];
             }[];
+        };
+        Quote: {
+            /** Format: uuid */
+            quoteId: string;
+            expiresAt: string;
+            lines: {
+                /** Format: uuid */
+                itemId: string;
+                name: string;
+                qty: number;
+                modifierIds: string[];
+                unitPricePaise: number;
+                lineTotalPaise: number;
+            }[];
+            subtotalPaise: number;
+            discountPaise: number;
+            packagingPaise: number;
+            deliveryFeePaise: number;
+            taxPaise: number;
+            totalPaise: number;
+            couponCode: string | null;
+            etaMin: number | null;
+            signature: string;
+        };
+        QuoteRequest: {
+            /** Format: uuid */
+            outletId: string;
+            /** @enum {string} */
+            type: "delivery" | "takeaway";
+            deliverTo?: components["schemas"]["LatLng"];
+            items: {
+                /** Format: uuid */
+                itemId: string;
+                qty: number;
+                /** @default [] */
+                modifierIds?: string[];
+            }[];
+            couponCode?: string;
         };
     };
     responses: never;

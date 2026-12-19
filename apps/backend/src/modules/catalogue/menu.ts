@@ -1,5 +1,5 @@
 import type { Menu } from '@airtribe/contracts';
-import { asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { getOutlet, outletStatusNow } from '../outlets/outlets.public.js';
 import { db, DomainError, redis } from '../platform/platform.public.js';
@@ -72,4 +72,34 @@ export async function requireOwn(table: typeof items | typeof modifiers | typeof
   if (!unique.length) return;
   const found = await db().select({ id: table.id }).from(table).where(inArray(table.id, unique));
   if (found.length !== unique.length) throw new DomainError('NOT_FOUND', 'Unknown catalogue reference');
+}
+
+/**
+ * Live catalogue rows for pricing (LLD 5.6), read in the request transaction rather than from the menu cache,
+ * so a quote never uses a stale price or stock flag. Unknown or archived items are simply absent.
+ */
+export async function getItemsForPricing(outletId: string, itemIds: string[], at = new Date()) {
+  const ids = [...new Set(itemIds)];
+  if (!ids.length) return new Map();
+  const inStock = (until: Date | null | undefined) => !until || until <= at;
+  const [its, overrides, links] = await Promise.all([
+    db().select().from(items).where(and(inArray(items.id, ids), isNull(items.archivedAt))),
+    db().select().from(outletItems).where(and(eq(outletItems.outletId, outletId), inArray(outletItems.itemId, ids))),
+    db().select().from(itemModifierGroups).where(inArray(itemModifierGroups.itemId, ids)),
+  ]);
+  const groupIds = [...new Set(links.map((l) => l.groupId))];
+  const [groups, mods] = groupIds.length
+    ? await Promise.all([db().select().from(modifierGroups).where(inArray(modifierGroups.id, groupIds)), db().select().from(modifiers).where(inArray(modifiers.groupId, groupIds))])
+    : [[], []];
+  const modStock = mods.length ? await db().select().from(outletModifiers).where(and(eq(outletModifiers.outletId, outletId), inArray(outletModifiers.modifierId, mods.map((m) => m.id)))) : [];
+  return new Map(its.map((i) => {
+    const ov = overrides.find((o) => o.itemId === i.id);
+    const gs = groups.filter((g) => links.some((l) => l.itemId === i.id && l.groupId === g.id));
+    return [i.id, {
+      id: i.id, name: i.name, basePricePaise: i.basePricePaise, overridePaise: ov?.priceOverridePaise ?? null, taxRateBp: i.taxRateBp, packagingPaise: i.packagingPaise,
+      available: ov?.available !== false, inStock: inStock(ov?.outOfStockUntil),
+      groups: gs.map((g) => ({ id: g.id, minSelect: g.minSelect, maxSelect: g.maxSelect })),
+      modifiers: mods.filter((m) => gs.some((g) => g.id === m.groupId)).map((m) => ({ id: m.id, groupId: m.groupId, name: m.name, pricePaise: m.pricePaise, inStock: inStock(modStock.find((s) => s.modifierId === m.id)?.outOfStockUntil) })),
+    }];
+  }));
 }
