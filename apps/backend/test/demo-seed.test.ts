@@ -41,6 +41,15 @@ describe('demo seed', () => {
     expect(res.body.roles).toContain('brand_owner');
   });
 
+  it('gives the demo customer phone the demo OTP, and no other phone', async () => {
+    const host = 'spice-route.localhost';
+    const sent = await http().post('/v1/auth/otp').set('Host', host).send({ phone: '+919000000000' }).expect(200);
+    const res = await http().post('/v1/auth/verify').set('Host', host).send({ requestId: sent.body.requestId, otp: '246810', deviceId: 'd' }).expect(200);
+    expect(res.body.customer.phone).toBe('+919000000000');
+    await http().post('/v1/auth/otp').set('Host', host).send({ phone: '+919812300000' }).expect(200);
+    expect(lastOtp()).not.toBe('246810');
+  });
+
   it('never uses the demo OTP for other accounts', async () => {
     const login = await http().post('/v1/auth/staff/login').send({ email: 'owner@masala-zone.test', password: 'password123' }).expect(200);
     expect(lastOtp()).not.toBe('246810');

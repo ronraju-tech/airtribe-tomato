@@ -2,7 +2,7 @@ import { loadMenu } from '../lib/menu';
 import { AddButton, CartPanel } from './store-client';
 import { rupees } from '../lib/pricing';
 
-const VEG_LABEL = { veg: 'Veg', non_veg: 'Non-veg', egg: 'Egg' } as const;
+const VEG_LABEL: Record<string, string> = { veg: 'Veg', non_veg: 'Non-veg', egg: 'Egg' };
 
 export default async function MenuPage() {
   const { menu, live } = await loadMenu();
@@ -19,18 +19,18 @@ export default async function MenuPage() {
               {c.items.map((i) => (
                 <li key={i.id} className="item">
                   <div>
-                    <h3>{i.vegType && <span className={`veg ${i.vegType}`} role="img" aria-label={VEG_LABEL[i.vegType]} />}{i.name}</h3>
+                    <h3>{i.vegType && VEG_LABEL[i.vegType] && <span className={`veg ${i.vegType}`} role="img" aria-label={VEG_LABEL[i.vegType]} />}{i.name}</h3>
                     {i.description && <p>{i.description}</p>}
                     <strong>{rupees(i.pricePaise)}</strong>
                   </div>
-                  {i.inStock && menu.outletStatus === 'open' ? <AddButton item={{ itemId: i.id, name: i.name, unitPricePaise: i.pricePaise }} /> : <span className="oos">Sold out</span>}
+                  {i.inStock && menu.outletStatus === 'open' ? <AddButton item={i} /> : <span className="oos">Sold out</span>}
                 </li>
               ))}
             </ul>
           </div>
         ))}
       </section>
-      <CartPanel />
+      <CartPanel ordering={live && menu.outletStatus === 'open'} />
     </div>
   );
 }

@@ -12,6 +12,8 @@ export const hashPassword = (p: string) => argon2.hash(p, { type: argon2.argon2i
 /** Password step of staff login. Returns the staff id and phone for the OTP step. */
 /** Every seeded demo staff email ends with this; DEMO_STAFF_OTP only ever applies to these accounts. */
 export const DEMO_STAFF_DOMAIN = '@demo.airtribe.test';
+/** Staging only: this customer phone gets DEMO_STAFF_OTP as its code, so the web store can be tried without SMS. */
+export const DEMO_CUSTOMER_PHONE = '+919000000000';
 
 export async function checkStaffPassword(by: { email?: string; phone?: string }, password: string) {
   const [u] = await platformDb().select().from(staffUsers).where(by.email ? eq(staffUsers.email, by.email.toLowerCase()) : eq(staffUsers.phone, by.phone!));
