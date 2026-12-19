@@ -2,13 +2,15 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { HealthController } from './http/health.controller.js';
 import { PipelineGuard } from './http/pipeline.guard.js';
+import { CatalogueModule } from './modules/catalogue/catalogue.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
+import { OutletsModule } from './modules/outlets/outlets.module.js';
 import { DbContextInterceptor } from './modules/platform/db-context.interceptor.js';
 import { ErrorFilter } from './modules/platform/error.filter.js';
 import { TenantModule } from './modules/tenant/tenant.module.js';
 
 @Module({
-  imports: [TenantModule, IdentityModule],
+  imports: [TenantModule, IdentityModule, OutletsModule, CatalogueModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_GUARD, useClass: PipelineGuard },

@@ -14,6 +14,7 @@ const Env = z.object({
   /** JSON object {kid: spki pem} of keys still accepted while rotating. */
   JWT_PUBLIC_KEYS: z.string().optional(),
   OTP_SECRET: z.string().min(16).default('dev-otp-secret-change-me'),
+  GOOGLE_MAPS_API_KEY: z.string().optional(),
   SENTRY_DSN: z.string().optional(),
   LOG_LEVEL: z.string().default('info'),
 });
