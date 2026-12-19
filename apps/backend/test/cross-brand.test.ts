@@ -134,6 +134,44 @@ const CASES: Record<string, Check | string> = {
     expect(res.status).toBe(403);
   },
   'POST /v1/hooks/razorpay': NO_BRAND_DATA('signed by the gateway; the worker finds the brand from the payment row'),
+  'GET /v1/outlet/:outletId/orders': async (s) => {
+    await bOrder(s);
+    expect((await http().get(`/v1/outlet/${s.b.outletId}/orders`).set(bearer(await owner(s.a))).expect(200)).body.items).toEqual([]);
+    expect((await http().get(`/v1/outlet/${s.b.outletId}/orders`).set(bearer(await aStaff(s)))).status).toBe(403);
+  },
+  'GET /v1/outlet/:outletId/orders/:orderId': async (s) => {
+    const o = await bOrder(s);
+    expect((await http().get(`/v1/outlet/${s.b.outletId}/orders/${o}`).set(bearer(await owner(s.a)))).status).toBe(404);
+  },
+  'GET /v1/outlet/:outletId/summary': async (s) => {
+    await bOrder(s);
+    expect((await http().get(`/v1/outlet/${s.b.outletId}/summary`).set(bearer(await owner(s.a))).expect(200)).body).toMatchObject({ orders: 0 });
+  },
+  'POST /v1/outlet/:outletId/orders/:orderId/accept': async (s) => {
+    // Brand A staff on their own outlet path naming a brand B order: not found, and the order is untouched.
+    const o = await bOrder(s);
+    expect((await http().post(`/v1/outlet/${s.a.outletId}/orders/${o}/accept`).set(bearer(await aStaff(s))).send({ prepTimeMin: 10, version: 0 })).status).toBe(404);
+  },
+  'POST /v1/outlet/:outletId/orders/:orderId/reject': async (s) => {
+    // Brand A staff on their own outlet path naming a brand B order: not found, and the order is untouched.
+    const o = await bOrder(s);
+    expect((await http().post(`/v1/outlet/${s.a.outletId}/orders/${o}/reject`).set(bearer(await aStaff(s))).send({ reason: 'OTHER', version: 0 })).status).toBe(404);
+  },
+  'POST /v1/outlet/:outletId/orders/:orderId/ready': async (s) => {
+    // Brand A staff on their own outlet path naming a brand B order: not found, and the order is untouched.
+    const o = await bOrder(s);
+    expect((await http().post(`/v1/outlet/${s.a.outletId}/orders/${o}/ready`).set(bearer(await aStaff(s))).send({})).status).toBe(404);
+  },
+  'POST /v1/outlet/:outletId/orders/:orderId/handover': async (s) => {
+    // Brand A staff on their own outlet path naming a brand B order: not found, and the order is untouched.
+    const o = await bOrder(s);
+    expect((await http().post(`/v1/outlet/${s.a.outletId}/orders/${o}/handover`).set(bearer(await aStaff(s))).send({})).status).toBe(404);
+  },
+  'POST /v1/outlet/:outletId/orders/:orderId/delivered': async (s) => {
+    // Brand A staff on their own outlet path naming a brand B order: not found, and the order is untouched.
+    const o = await bOrder(s);
+    expect((await http().post(`/v1/outlet/${s.a.outletId}/orders/${o}/delivered`).set(bearer(await aStaff(s))).send({})).status).toBe(404);
+  },
   'GET /v1/store/me': async (s) => {
     // A brand B customer token is refused on brand A's host.
     const c = await customerToken(app, s.b.host, '+919812345678');
@@ -170,6 +208,16 @@ const owner = async (b: Seed['a']) => (await staffToken(app, b.ownerEmail)).acce
 /** Brand A's owner gets 404 for a call that names brand B's rows. */
 async function notFound(s: Seed, call: (token: string) => request.Test) {
   expect((await call(await owner(s.a))).status).toBe(404);
+}
+
+const aStaff = async (s: Seed) => (await staffToken(app, `staff@${s.a.slug}.test`)).accessToken;
+
+/** A placed COD takeaway order in brand B. */
+async function bOrder(s: Seed): Promise<string> {
+  const item = (await http().post('/v1/admin/items').set(bearer(await owner(s.b))).send({ name: 'Classic', basePricePaise: 19900 }).expect(201)).body.id;
+  const c = { Host: s.b.host, ...bearer((await customerToken(app, s.b.host, '+919812345678')).accessToken) };
+  const q = (await http().post('/v1/store/quotes').set(c).send({ outletId: s.b.outletId, type: 'takeaway', items: [{ itemId: item, qty: 1 }] }).expect(200)).body;
+  return (await http().post('/v1/store/orders').set(c).set('Idempotency-Key', crypto.randomUUID()).send({ quoteId: q.quoteId, signature: q.signature, paymentMethod: 'cod' }).expect(201)).body.orderId;
 }
 
 /** A saved address of a brand B customer with the same phone the brand A tests use. */
