@@ -1,4 +1,4 @@
-import { CategoryInput, CategoryPatch, ItemInput, ItemModifierGroups, ItemPatch, ModifierGroupInput, ModifierInput, OutletItemOverride, StockUpdate, Uuid, z } from '@airtribe/contracts';
+import { CategoryInput, CategoryPatch, ItemInput, ItemModifierGroups, ItemPatch, ModifierGroupInput, ModifierInput, OutletItemOverride, PhotoUploadRequest, SetPhoto, StockUpdate, Uuid, z } from '@airtribe/contracts';
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { and, asc, eq, isNull } from 'drizzle-orm';
@@ -6,6 +6,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { brandOutletIds, getOutlet, OUTLET_ROLES } from '../outlets/outlets.public.js';
 import { AccessRule, BRAND_ROLES, ctx, db, DomainError, emit, type PipelineRequest, Zod } from '../platform/platform.public.js';
 import { readMenu, requireOwn } from './menu.js';
+import { checkPhotoUrl, photoUploadToken } from './photos.js';
 import { categories, itemModifierGroups, items, modifierGroups, modifiers, outletItems, outletModifiers } from './schema.js';
 
 const Id = new Zod(Uuid);
@@ -81,6 +82,23 @@ export class AdminCatalogueController {
     const [i] = await db().update(items).set({ archivedAt: new Date() }).where(and(eq(items.id, id), isNull(items.archivedAt))).returning();
     if (!i) throw new DomainError('NOT_FOUND', 'Item not found');
     await menuChanged();
+  }
+
+  @Post('items/:itemId/photo-upload')
+  @HttpCode(200)
+  async photoUpload(@Req() req: PipelineRequest, @Param('itemId', Id) id: string, @Body(new Zod(PhotoUploadRequest)) body: z.infer<typeof PhotoUploadRequest>) {
+    await requireOwn(items, [id]);
+    return photoUploadToken(req.brandId!, id, body.contentType);
+  }
+
+  @Put('items/:itemId/photo')
+  async setPhoto(@Req() req: PipelineRequest, @Param('itemId', Id) id: string, @Body(new Zod(SetPhoto)) body: z.infer<typeof SetPhoto>) {
+    const photoKey = body.url ? checkPhotoUrl(req.brandId!, id, body.url) : null;
+    const [i] = await db().update(items).set({ photoKey, updatedAt: new Date() }).where(and(eq(items.id, id), isNull(items.archivedAt))).returning();
+    if (!i) throw new DomainError('NOT_FOUND', 'Item not found');
+    const links = await db().select().from(itemModifierGroups).where(eq(itemModifierGroups.itemId, id)).orderBy(asc(itemModifierGroups.sort));
+    await menuChanged();
+    return toItem(i, links.map((l) => l.groupId));
   }
 
   @Put('items/:itemId/modifier-groups')

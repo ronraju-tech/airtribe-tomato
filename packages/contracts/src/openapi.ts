@@ -53,6 +53,8 @@ path('get', '/admin/items', { summary: 'List items', ok: Page(C.Item), auth: tru
 path('post', '/admin/items', { summary: 'Create an item', body: C.ItemInput, ok: C.Item, status: 201, auth: true });
 path('patch', '/admin/items/{itemId}', { summary: 'Update an item', body: C.ItemPatch, ok: C.Item, auth: true });
 path('delete', '/admin/items/{itemId}', { summary: 'Archive an item', ok: null, status: 204, auth: true });
+path('post', '/admin/items/{itemId}/photo-upload', { summary: 'Get a client token to upload an item photo to Vercel Blob', body: C.PhotoUploadRequest, ok: C.PhotoUpload, auth: true });
+path('put', '/admin/items/{itemId}/photo', { summary: 'Save (or clear) the uploaded photo URL on an item', body: C.SetPhoto, ok: C.Item, auth: true });
 path('put', '/admin/items/{itemId}/modifier-groups', { summary: 'Set the modifier groups of an item, in order', body: C.ItemModifierGroups, ok: C.ItemModifierGroups, auth: true });
 path('get', '/admin/modifier-groups', { summary: 'List modifier groups', ok: Page(C.ModifierGroup), auth: true });
 path('post', '/admin/modifier-groups', { summary: 'Create a modifier group', body: C.ModifierGroupInput, ok: C.ModifierGroup, status: 201, auth: true });
