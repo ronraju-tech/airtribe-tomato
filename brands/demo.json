@@ -1,0 +1,10 @@
+{
+  "slug": "demo",
+  "name": "Spice Route",
+  "brandId": "00000000-0000-0000-0000-000000000000",
+  "outletId": "00000000-0000-0000-0000-000000000000",
+  "apiUrl": "https://airtribe-api.vercel.app",
+  "bundleId": "com.airtribe.demo",
+  "androidPackage": "com.airtribe.demo",
+  "primaryColor": "#c2410c"
+}
