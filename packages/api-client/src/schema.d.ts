@@ -1490,6 +1490,306 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/reports/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orders and sales per outlet per IST day; format=csv returns text/csv */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    outletId?: string;
+                    format?: "json" | "csv";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SalesReport"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reports/hourly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orders and sales per IST hour; format=csv returns text/csv */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    outletId?: string;
+                    format?: "json" | "csv";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["HourlyReport"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reports/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Items sold in completed orders; format=csv returns text/csv */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    outletId?: string;
+                    format?: "json" | "csv";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ItemsReport"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reports/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Redemptions and discount per coupon; format=csv returns text/csv */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    outletId?: string;
+                    format?: "json" | "csv";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CouponsReport"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reports/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Delivery jobs per partner with assign and drop times; format=csv returns text/csv */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    outletId?: string;
+                    format?: "json" | "csv";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DeliveryReport"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/reports/repeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** New and repeat customers per month; format=csv returns text/csv */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    outletId?: string;
+                    format?: "json" | "csv";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RepeatReport"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/segments": {
         parameters: {
             query?: never;
@@ -4364,6 +4664,68 @@ export interface components {
             redeemed: number;
             released: number;
             discountPaise: number;
+        };
+        SalesReport: {
+            items: {
+                day: string;
+                /** Format: uuid */
+                outletId: string;
+                orders: number;
+                completed: number;
+                cancelled: number;
+                codOrders: number;
+                grossPaise: number;
+                discountPaise: number;
+                netPaise: number;
+                aovPaise: number;
+            }[];
+        };
+        HourlyReport: {
+            items: {
+                day: string;
+                hour: number;
+                orders: number;
+                netPaise: number;
+            }[];
+        };
+        ItemsReport: {
+            items: {
+                /** Format: uuid */
+                itemId: string;
+                name: string;
+                qty: number;
+                netPaise: number;
+            }[];
+        };
+        CouponsReport: {
+            items: {
+                /** Format: uuid */
+                couponId: string;
+                code: string;
+                redemptions: number;
+                discountPaise: number;
+                netPaise: number;
+            }[];
+        };
+        DeliveryReport: {
+            items: {
+                partner: string;
+                jobs: number;
+                delivered: number;
+                failed: number;
+                fallbacks: number;
+                feePaise: number;
+                avgAssignS: number | null;
+                avgDropS: number | null;
+            }[];
+        };
+        RepeatReport: {
+            items: {
+                month: string;
+                newCustomers: number;
+                repeatCustomers: number;
+                repeatRateBp: number;
+            }[];
         };
         Segment: components["schemas"]["SegmentInput"] & {
             /** Format: uuid */
