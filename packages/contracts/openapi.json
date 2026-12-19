@@ -4031,6 +4031,160 @@
             "$ref": "#/components/schemas/LatLng"
           }
         }
+      },
+      "DataRequestResult": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "export",
+              "delete"
+            ]
+          },
+          "export": {
+            "$ref": "#/components/schemas/CustomerExport"
+          }
+        },
+        "required": [
+          "kind",
+          "export"
+        ]
+      },
+      "CustomerExport": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "exportedAt": {
+            "type": "string"
+          },
+          "profile": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "email": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "marketingConsent": {
+                "type": "boolean"
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "phone",
+              "name",
+              "email",
+              "marketingConsent",
+              "createdAt"
+            ]
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Address"
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "number": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "totalPaise": {
+                  "type": "integer"
+                },
+                "address": {},
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "qty": {
+                        "type": "integer"
+                      },
+                      "lineTotalPaise": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "qty",
+                      "lineTotalPaise"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "number",
+                "type",
+                "status",
+                "createdAt",
+                "totalPaise",
+                "items"
+              ]
+            }
+          }
+        },
+        "required": [
+          "exportedAt",
+          "profile",
+          "addresses",
+          "orders"
+        ]
+      },
+      "DataRequest": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "export",
+              "delete"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ]
       }
     },
     "parameters": {}
@@ -8839,6 +8993,47 @@
         "responses": {
           "204": {
             "description": "No content"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/store/me/data-requests": {
+      "post": {
+        "summary": "DPDP: export my data, or delete my account (anonymised; orders kept for tax)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataRequestResult"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error",

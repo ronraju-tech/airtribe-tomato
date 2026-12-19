@@ -1,5 +1,6 @@
 import type { Address, Customer } from '@airtribe/contracts';
 import { and, count, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
+import { createHash } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
 import { ctx, db, DomainError, emit } from '../platform/platform.public.js';
 import { addressCols, addresses, coupons, customers, deviceTokens, redemptions } from './schema.js';
@@ -97,3 +98,29 @@ export const marketingPhones = async (ids: string[]) =>
 /** An active coupon's code, for campaign messages. */
 export const activeCouponCode = async (id: string) =>
   (await db().select({ code: coupons.code }).from(coupons).where(and(eq(coupons.id, id), eq(coupons.status, 'active'))))[0]?.code ?? null;
+
+/** Profile and saved addresses for a DPDP export, or null if the account is gone. */
+export async function customerData(id: string) {
+  const [c] = await db().select().from(customers).where(eq(customers.id, id));
+  if (!c || c.deletedAt) return null;
+  const rows = await db().select(addressCols).from(addresses).where(eq(addresses.customerId, id)).orderBy(addresses.createdAt);
+  return {
+    profile: { id: c.id, phone: c.phone, name: c.name, email: c.email, marketingConsent: c.marketingConsent, createdAt: c.createdAt.toISOString() },
+    addresses: rows.map(toAddress),
+  };
+}
+
+/**
+ * DPDP delete (LLD 3.6): hashes the phone, clears name and email, withdraws consent, and removes addresses and
+ * device tokens. Order totals stay for tax. Logging in again with the same phone makes a new, empty account.
+ */
+export async function anonymiseCustomer(id: string) {
+  const [c] = await db().select({ phone: customers.phone }).from(customers).where(and(eq(customers.id, id), isNull(customers.deletedAt)));
+  if (!c) return;
+  await db().delete(addresses).where(eq(addresses.customerId, id));
+  await db().delete(deviceTokens).where(eq(deviceTokens.customerId, id));
+  const now = new Date();
+  await db().update(customers).set({
+    phone: `deleted:${createHash('sha256').update(c.phone).digest('hex')}`, name: null, email: null, marketingConsent: false, consentAt: now, deletedAt: now, updatedAt: now,
+  }).where(eq(customers.id, id));
+}

@@ -146,6 +146,7 @@ path('get', '/store/me/addresses', { summary: 'Saved addresses', ok: Page(M.Addr
 path('post', '/store/me/addresses', { summary: 'Save an address', body: M.AddressInput, ok: M.Address, status: 201, auth: true });
 path('patch', '/store/me/addresses/{addressId}', { summary: 'Edit a saved address', body: M.AddressPatch, ok: M.Address, auth: true });
 path('delete', '/store/me/addresses/{addressId}', { summary: 'Delete a saved address', ok: null, status: 204, auth: true });
+path('post', '/store/me/data-requests', { summary: 'DPDP: export my data, or delete my account (anonymised; orders kept for tax)', body: M.DataRequest, ok: M.DataRequestResult, auth: true });
 path('get', '/health', { summary: 'Liveness', ok: z.object({ ok: z.boolean() }) });
 
 const doc = new OpenApiGeneratorV31(r.definitions).generateDocument({

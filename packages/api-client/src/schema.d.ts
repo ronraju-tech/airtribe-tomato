@@ -4675,6 +4675,55 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/store/me/data-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** DPDP: export my data, or delete my account (anonymised; orders kept for tax) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DataRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DataRequestResult"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/health": {
         parameters: {
             query?: never;
@@ -5697,6 +5746,43 @@ export interface components {
             landmark?: string | null;
             pincode?: string | null;
             location?: components["schemas"]["LatLng"];
+        };
+        DataRequestResult: {
+            /** @enum {string} */
+            kind: "export" | "delete";
+            export: components["schemas"]["CustomerExport"];
+        };
+        CustomerExport: {
+            exportedAt: string;
+            profile: {
+                /** Format: uuid */
+                id: string;
+                phone: string;
+                name: string | null;
+                email: string | null;
+                marketingConsent: boolean;
+                createdAt: string;
+            };
+            addresses: components["schemas"]["Address"][];
+            orders: {
+                /** Format: uuid */
+                id: string;
+                number: string;
+                type: string;
+                status: string;
+                createdAt: string;
+                totalPaise: number;
+                address?: unknown;
+                items: {
+                    name: string;
+                    qty: number;
+                    lineTotalPaise: number;
+                }[];
+            }[];
+        } | null;
+        DataRequest: {
+            /** @enum {string} */
+            kind: "export" | "delete";
         };
     };
     responses: never;
