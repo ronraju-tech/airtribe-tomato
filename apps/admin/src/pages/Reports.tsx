@@ -29,7 +29,7 @@ export function Reports() {
     void api.GET(`/v1/admin/reports/${report}`, { params: { query } }).then(({ data, error }) => {
       if (data) { setRows(data.items as Row[]); setError(null); } else setError(message(error));
     });
-  }, [report, from, to, outletId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [report, from, to, outletId]);
 
   async function download() {
     const { data, error } = await api.GET(`/v1/admin/reports/${report}`, { params: { query: { ...query, format: 'csv' } }, parseAs: 'text' });
