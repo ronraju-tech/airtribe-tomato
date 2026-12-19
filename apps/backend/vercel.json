@@ -7,6 +7,6 @@
   "outputDirectory": "dist",
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
   "functions": {
-    "api/index.js": { "maxDuration": 30, "includeFiles": "dist/**" }
+    "api/index.js": { "maxDuration": 300, "includeFiles": "dist/**" }
   }
 }

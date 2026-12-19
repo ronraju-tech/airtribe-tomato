@@ -1,0 +1,30 @@
+name: Smoke test API
+# Run from the Actions tab after a deploy: checks /v1/health and the /rt WebSocket handshake.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: API base URL
+        default: https://airtribe-api.vercel.app
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          node --input-type=module -e '
+            const base = process.env.URL;
+            const r = await fetch(`${base}/v1/health`);
+            const body = await r.text();
+            console.log("health", r.status, body);
+            if (r.status !== 200) process.exit(1);
+            const ws = new WebSocket(`${base.replace(/^http/, "ws")}/rt/?EIO=4&transport=websocket`);
+            const t = setTimeout(() => { console.log("ws timeout"); process.exit(1); }, 10000);
+            ws.onmessage = (m) => { console.log("ws open frame", String(m.data).slice(0, 40)); clearTimeout(t); ws.close(); process.exit(String(m.data).startsWith("0") ? 0 : 1); };
+            ws.onerror = (e) => { console.log("ws error", e.message ?? e.type); process.exit(1); };
+          '
+        env:
+          URL: ${{ inputs.url }}
