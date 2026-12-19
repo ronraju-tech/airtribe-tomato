@@ -3,23 +3,31 @@ import { z } from './zod.js';
 
 export const LatLng = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).openapi('LatLng');
 
-export const OutletInput = z
-  .object({
+const outletFields = {
     name: z.string().min(1).max(120),
     address: z.string().min(1).max(500),
     location: LatLng,
     phone: Phone.optional(),
     gstin: z.string().regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, 'Invalid GSTIN'),
     fssaiNo: z.string().regex(/^\d{14}$/, 'FSSAI licence is 14 digits'),
-    prepTimeDefaultMin: z.number().int().min(1).max(180).default(20),
-    deliveryMode: z.enum(['3pl', 'own']).default('3pl'),
+    prepTimeDefaultMin: z.number().int().min(1).max(180),
+    deliveryMode: z.enum(['3pl', 'own']),
     primaryPartner: z.string().nullable().optional(),
     fallbackPartner: z.string().nullable().optional(),
-    riderAssignTimeoutS: z.number().int().min(30).max(3600).default(300),
-    codEnabled: z.boolean().default(true),
+    riderAssignTimeoutS: z.number().int().min(30).max(3600),
+    codEnabled: z.boolean(),
+};
+export const OutletInput = z
+  .object({
+    ...outletFields,
+    prepTimeDefaultMin: outletFields.prepTimeDefaultMin.default(20),
+    deliveryMode: outletFields.deliveryMode.default('3pl'),
+    riderAssignTimeoutS: outletFields.riderAssignTimeoutS.default(300),
+    codEnabled: outletFields.codEnabled.default(true),
   })
   .openapi('OutletInput');
-export const OutletPatch = OutletInput.partial().openapi('OutletPatch');
+/** No defaults here, so a patch only touches the fields it sends. */
+export const OutletPatch = z.object(outletFields).partial().openapi('OutletPatch');
 
 export const Outlet = OutletInput.extend({
   id: Uuid,

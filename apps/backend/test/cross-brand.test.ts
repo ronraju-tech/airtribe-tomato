@@ -63,7 +63,72 @@ const CASES: Record<string, Check | string> = {
   'PUT /v1/platform/brands/:brandId/status': async (s) => platformOnly(s, (t) => http().put(`/v1/platform/brands/${s.b.id}/status`).set(bearer(t)).send({ status: 'suspended' })),
   'POST /v1/platform/brands/:brandId/domains': async (s) => platformOnly(s, (t) => http().post(`/v1/platform/brands/${s.b.id}/domains`).set(bearer(t)).send({ host: 'evil.test' })),
   'PUT /v1/platform/brands/:brandId/flags': async (s) => platformOnly(s, (t) => http().put(`/v1/platform/brands/${s.b.id}/flags`).set(bearer(t)).send({ flags: { x: true } })),
+
+  // Catalogue and outlets (T14, T16 to T18): brand A's owner asking for brand B's rows gets 404 through RLS.
+  'GET /v1/admin/outlets': async (s) => {
+    const res = await http().get('/v1/admin/outlets').set(bearer(await owner(s.a))).expect(200);
+    expect(res.body.items.map((o: { id: string }) => o.id)).toEqual([s.a.outletId]);
+  },
+  'POST /v1/admin/outlets': 'covered by GET /v1/admin/outlets: lists show only the caller\'s brand',
+  'PATCH /v1/admin/outlets/:outletId': async (s) => notFound(s, (t) => http().patch(`/v1/admin/outlets/${s.b.outletId}`).set(bearer(t)).send({ name: 'x' })),
+  'PUT /v1/admin/outlets/:outletId/hours': async (s) => notFound(s, (t) => http().put(`/v1/admin/outlets/${s.b.outletId}/hours`).set(bearer(t)).send({ hours: [] })),
+  'GET /v1/admin/outlets/:outletId/zones': async (s) => notFound(s, (t) => http().get(`/v1/admin/outlets/${s.b.outletId}/zones`).set(bearer(t))),
+  'POST /v1/admin/outlets/:outletId/zones': async (s) => notFound(s, (t) => http().post(`/v1/admin/outlets/${s.b.outletId}/zones`).set(bearer(t)).send({ area: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] }, feeRule: { basePaise: 1 } })),
+  'DELETE /v1/admin/outlets/:outletId/zones/:zoneId': async (s) => {
+    const zones = await http().get(`/v1/admin/outlets/${s.b.outletId}/zones`).set(bearer(await owner(s.b))).expect(200);
+    await notFound(s, (t) => http().delete(`/v1/admin/outlets/${s.a.outletId}/zones/${zones.body.items[0].id}`).set(bearer(t)));
+  },
+  'PUT /v1/admin/outlets/:outletId/items/:itemId': async (s) => {
+    const b = await bCatalogue(s);
+    await notFound(s, (t) => http().put(`/v1/admin/outlets/${s.a.outletId}/items/${b.item}`).set(bearer(t)).send({ priceOverridePaise: 1, available: true }));
+  },
+  'GET /v1/admin/categories': async (s) => {
+    await bCatalogue(s);
+    expect((await http().get('/v1/admin/categories').set(bearer(await owner(s.a))).expect(200)).body.items).toEqual([]);
+  },
+  'POST /v1/admin/categories': 'covered by GET /v1/admin/categories',
+  'PATCH /v1/admin/categories/:categoryId': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().patch(`/v1/admin/categories/${b.cat}`).set(bearer(t)).send({ name: 'x' })); },
+  'DELETE /v1/admin/categories/:categoryId': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().delete(`/v1/admin/categories/${b.cat}`).set(bearer(t))); },
+  'GET /v1/admin/items': async (s) => {
+    await bCatalogue(s);
+    expect((await http().get('/v1/admin/items').set(bearer(await owner(s.a))).expect(200)).body.items).toEqual([]);
+  },
+  'POST /v1/admin/items': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().post('/v1/admin/items').set(bearer(t)).send({ name: 'x', basePricePaise: 1, categoryId: b.cat })); },
+  'PATCH /v1/admin/items/:itemId': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().patch(`/v1/admin/items/${b.item}`).set(bearer(t)).send({ name: 'x' })); },
+  'DELETE /v1/admin/items/:itemId': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().delete(`/v1/admin/items/${b.item}`).set(bearer(t))); },
+  'PUT /v1/admin/items/:itemId/modifier-groups': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().put(`/v1/admin/items/${b.item}/modifier-groups`).set(bearer(t)).send({ groupIds: [] })); },
+  'GET /v1/admin/modifier-groups': async (s) => {
+    await bCatalogue(s);
+    expect((await http().get('/v1/admin/modifier-groups').set(bearer(await owner(s.a))).expect(200)).body.items).toEqual([]);
+  },
+  'POST /v1/admin/modifier-groups': 'covered by GET /v1/admin/modifier-groups',
+  'POST /v1/admin/modifiers': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().post('/v1/admin/modifiers').set(bearer(t)).send({ groupId: b.group, name: 'x' })); },
+  'PUT /v1/outlet/:outletId/status': async (s) => notFound(s, (t) => http().put(`/v1/outlet/${s.b.outletId}/status`).set(bearer(t)).send({ status: 'closed' })),
+  'PATCH /v1/outlet/:outletId/stock': async (s) => notFound(s, (t) => http().patch(`/v1/outlet/${s.b.outletId}/stock`).set(bearer(t)).send({})),
+  'POST /v1/store/serviceability': async (s) => {
+    const res = await http().post('/v1/store/serviceability').set('Host', s.a.host).send(s.b.location);
+    expect(res.body.error.code).toBe('NOT_SERVICEABLE');
+  },
+  'GET /v1/store/outlets/:outletId/menu': async (s) => {
+    expect((await http().get(`/v1/store/outlets/${s.b.outletId}/menu`).set('Host', s.a.host)).status).toBe(404);
+  },
 };
+
+const owner = async (b: Seed['a']) => (await staffToken(app, b.ownerEmail)).accessToken;
+
+/** Brand A's owner gets 404 for a call that names brand B's rows. */
+async function notFound(s: Seed, call: (token: string) => request.Test) {
+  expect((await call(await owner(s.a))).status).toBe(404);
+}
+
+/** A category, item and modifier group in brand B. */
+async function bCatalogue(s: Seed) {
+  const t = bearer(await owner(s.b));
+  const cat = await http().post('/v1/admin/categories').set(t).send({ name: 'Burgers' }).expect(201);
+  const item = await http().post('/v1/admin/items').set(t).send({ name: 'Classic', basePricePaise: 19900, categoryId: cat.body.id }).expect(201);
+  const group = await http().post('/v1/admin/modifier-groups').set(t).send({ name: 'Cheese' }).expect(201);
+  return { cat: cat.body.id as string, item: item.body.id as string, group: group.body.id as string };
+}
 
 /** Brand owner and outlet staff of brand A are refused; the platform admin is allowed. */
 async function platformOnly(s: Seed, call: (token: string) => request.Test) {

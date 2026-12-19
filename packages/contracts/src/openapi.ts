@@ -1,5 +1,8 @@
 import { OpenAPIRegistry, OpenApiGeneratorV31, type RouteConfig } from '@asteasolutions/zod-to-openapi';
 import * as A from './auth.js';
+import * as C from './catalogue.js';
+import * as O from './outlets.js';
+import { Page } from './common.js';
 import { ErrorBody } from './errors.js';
 import * as T from './tenant.js';
 import { z } from './zod.js';
@@ -34,6 +37,30 @@ path('post', '/platform/brands', { summary: 'Onboard a brand', body: T.CreateBra
 path('put', '/platform/brands/{brandId}/status', { summary: 'Change brand status', body: T.SetBrandStatus, ok: T.AdminBrand, auth: true });
 path('post', '/platform/brands/{brandId}/domains', { summary: 'Add a host for a brand', body: T.AddDomain, ok: z.object({ host: z.string(), brandId: z.string() }), status: 201, auth: true });
 path('put', '/platform/brands/{brandId}/flags', { summary: 'Set feature flags', body: T.SetFlags, ok: T.SetFlags, auth: true });
+path('get', '/admin/outlets', { summary: 'List outlets', ok: Page(O.Outlet), auth: true });
+path('post', '/admin/outlets', { summary: 'Create an outlet', body: O.OutletInput, ok: O.Outlet, status: 201, auth: true });
+path('patch', '/admin/outlets/{outletId}', { summary: 'Update an outlet', body: O.OutletPatch, ok: O.Outlet, auth: true });
+path('put', '/admin/outlets/{outletId}/hours', { summary: 'Replace opening hours (IST)', body: O.OutletHours, ok: O.OutletHours, auth: true });
+path('get', '/admin/outlets/{outletId}/zones', { summary: 'List delivery zones', ok: Page(O.Zone), auth: true });
+path('post', '/admin/outlets/{outletId}/zones', { summary: 'Add a delivery zone', body: O.ZoneInput, ok: O.Zone, status: 201, auth: true });
+path('delete', '/admin/outlets/{outletId}/zones/{zoneId}', { summary: 'Delete a delivery zone', ok: null, status: 204, auth: true });
+path('put', '/admin/outlets/{outletId}/items/{itemId}', { summary: 'Set an outlet price override or hide an item', body: C.OutletItemOverride, ok: C.OutletItemOverride, auth: true });
+path('get', '/admin/categories', { summary: 'List categories', ok: Page(C.Category), auth: true });
+path('post', '/admin/categories', { summary: 'Create a category', body: C.CategoryInput, ok: C.Category, status: 201, auth: true });
+path('patch', '/admin/categories/{categoryId}', { summary: 'Update a category', body: C.CategoryPatch, ok: C.Category, auth: true });
+path('delete', '/admin/categories/{categoryId}', { summary: 'Archive a category', ok: null, status: 204, auth: true });
+path('get', '/admin/items', { summary: 'List items', ok: Page(C.Item), auth: true });
+path('post', '/admin/items', { summary: 'Create an item', body: C.ItemInput, ok: C.Item, status: 201, auth: true });
+path('patch', '/admin/items/{itemId}', { summary: 'Update an item', body: C.ItemPatch, ok: C.Item, auth: true });
+path('delete', '/admin/items/{itemId}', { summary: 'Archive an item', ok: null, status: 204, auth: true });
+path('put', '/admin/items/{itemId}/modifier-groups', { summary: 'Set the modifier groups of an item, in order', body: C.ItemModifierGroups, ok: C.ItemModifierGroups, auth: true });
+path('get', '/admin/modifier-groups', { summary: 'List modifier groups', ok: Page(C.ModifierGroup), auth: true });
+path('post', '/admin/modifier-groups', { summary: 'Create a modifier group', body: C.ModifierGroupInput, ok: C.ModifierGroup, status: 201, auth: true });
+path('post', '/admin/modifiers', { summary: 'Create a modifier', body: C.ModifierInput, ok: C.Modifier, status: 201, auth: true });
+path('put', '/outlet/{outletId}/status', { summary: 'Open, pause or close an outlet', body: O.OutletStatusInput, ok: O.Outlet, auth: true });
+path('patch', '/outlet/{outletId}/stock', { summary: 'Mark items and modifiers out of stock or back in stock', body: C.StockUpdate, ok: C.StockUpdate, auth: true });
+path('post', '/store/serviceability', { summary: 'Find the outlet that delivers to a location, with fee and ETA', body: O.ServiceabilityRequest, ok: O.Serviceability });
+path('get', '/store/outlets/{outletId}/menu', { summary: 'Outlet menu; supports If-None-Match', ok: C.Menu });
 path('get', '/health', { summary: 'Liveness', ok: z.object({ ok: z.boolean() }) });
 
 const doc = new OpenApiGeneratorV31(r.definitions).generateDocument({

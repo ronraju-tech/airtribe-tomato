@@ -2,21 +2,30 @@ import { Paise, Uuid } from './common.js';
 import { z } from './zod.js';
 
 export const CategoryInput = z.object({ name: z.string().min(1).max(80), sort: z.number().int().default(0) }).openapi('CategoryInput');
+export const CategoryPatch = z.object({ name: z.string().min(1).max(80), sort: z.number().int() }).partial().openapi('CategoryPatch');
 export const Category = CategoryInput.extend({ id: Uuid }).openapi('Category');
 
-export const ItemInput = z
-  .object({
+const itemFields = {
     categoryId: Uuid.nullable().optional(),
     name: z.string().min(1).max(120),
     description: z.string().max(1000).nullable().optional(),
     basePricePaise: Paise,
-    taxRateBp: z.number().int().min(0).max(2800).default(500),
-    packagingPaise: Paise.default(0),
+    taxRateBp: z.number().int().min(0).max(2800),
+    packagingPaise: Paise,
     vegType: z.enum(['veg', 'non_veg', 'egg']).nullable().optional(),
-    tags: z.array(z.string().max(30)).max(20).default([]),
-    sort: z.number().int().default(0),
+    tags: z.array(z.string().max(30)).max(20),
+    sort: z.number().int(),
+};
+export const ItemInput = z
+  .object({
+    ...itemFields,
+    taxRateBp: itemFields.taxRateBp.default(500),
+    packagingPaise: itemFields.packagingPaise.default(0),
+    tags: itemFields.tags.default([]),
+    sort: itemFields.sort.default(0),
   })
   .openapi('ItemInput');
+export const ItemPatch = z.object(itemFields).partial().openapi('ItemPatch');
 export const Item = ItemInput.extend({ id: Uuid, photoKey: z.string().nullable(), modifierGroupIds: z.array(Uuid) }).openapi('Item');
 
 export const ModifierGroupInput = z
