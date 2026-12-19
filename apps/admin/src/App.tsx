@@ -5,6 +5,7 @@ import { Login } from './pages/Login.js';
 import { Menu } from './pages/Menu.js';
 import { OutletDetail } from './pages/OutletDetail.js';
 import { Outlets } from './pages/Outlets.js';
+import { FakeDelivery } from './pages/FakeDelivery.js';
 import { PlatformBrands } from './pages/PlatformBrands.js';
 
 const useHash = () => {
@@ -27,7 +28,7 @@ export function App() {
   const brandStaff = !!session.brandId && session.roles.some((r) => ['brand_owner', 'brand_manager', 'platform_admin'].includes(r));
   const nav = [
     ...(brandStaff ? [{ href: '#/menu', label: 'Menu' }, { href: '#/outlets', label: 'Outlets' }] : []),
-    ...(platform ? [{ href: '#/platform/brands', label: 'Brands (platform)' }] : []),
+    ...(platform ? [{ href: '#/platform/brands', label: 'Brands (platform)' }, { href: '#/platform/fake-3pl', label: 'Fake delivery' }] : []),
   ];
 
   const outlet = hash.match(/^#\/outlets\/([0-9a-f-]{36})$/)?.[1];
@@ -36,6 +37,7 @@ export function App() {
   else if (brandStaff && outlet) page = <OutletDetail id={outlet} />;
   else if (brandStaff && hash.startsWith('#/outlets')) page = <Outlets />;
   else if (platform && hash.startsWith('#/platform/brands')) page = <PlatformBrands />;
+  else if (platform && hash.startsWith('#/platform/fake-3pl')) page = <FakeDelivery />;
   else if (nav[0]) { location.hash = nav[0].href; return null; }
   else page = <p>Your account has no admin access. Outlet staff use the outlet console.</p>;
 

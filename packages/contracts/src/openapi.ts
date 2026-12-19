@@ -2,6 +2,7 @@ import { OpenAPIRegistry, OpenApiGeneratorV31, type RouteConfig } from '@asteaso
 import * as A from './auth.js';
 import * as K from './console.js';
 import * as C from './catalogue.js';
+import * as D from './delivery.js';
 import * as M from './me.js';
 import * as O from './outlets.js';
 import * as R from './orders.js';
@@ -44,6 +45,8 @@ path('get', '/platform/brands', { summary: 'List brands', ok: z.object({ items: 
 path('post', '/platform/brands', { summary: 'Onboard a brand', body: T.CreateBrand, ok: T.AdminBrand, status: 201, auth: true });
 path('put', '/platform/brands/{brandId}/status', { summary: 'Change brand status', body: T.SetBrandStatus, ok: T.AdminBrand, auth: true });
 path('post', '/platform/brands/{brandId}/domains', { summary: 'Add a host for a brand', body: T.AddDomain, ok: z.object({ host: z.string(), brandId: z.string() }), status: 201, auth: true });
+path('get', '/platform/fake-3pl/jobs', { summary: 'Fake 3PL jobs, newest first', ok: z.object({ items: z.array(D.FakeDeliveryJob) }), auth: true });
+path('post', '/platform/fake-3pl/jobs/{partnerJobId}/{action}', { summary: 'Move a fake 3PL job: assign, arrive, pickup, deliver or fail', body: D.DriveFakeJob, ok: D.FakeDeliveryJob, auth: true });
 path('put', '/platform/brands/{brandId}/flags', { summary: 'Set feature flags', body: T.SetFlags, ok: T.SetFlags, auth: true });
 path('get', '/admin/outlets', { summary: 'List outlets', ok: Page(O.Outlet), auth: true });
 path('post', '/admin/outlets', { summary: 'Create an outlet', body: O.OutletInput, ok: O.Outlet, status: 201, auth: true });

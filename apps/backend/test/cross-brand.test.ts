@@ -1,8 +1,9 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { FakeDelivery } from '../src/modules/delivery/fake.js';
 import type { Seed } from '../src/seed.js';
-import { customerToken, lastOtp, resetData, routes, staffToken, startApp, stopApp } from './harness.js';
+import { customerToken, fakeRequest, lastOtp, resetData, routes, staffToken, startApp, stopApp } from './harness.js';
 
 /*
  * Cross-brand suite (T10, LLD 7.3). Every route the app serves must have an entry here: a check that brand A's
@@ -62,6 +63,11 @@ const CASES: Record<string, Check | string> = {
   'POST /v1/platform/brands': async (s) => platformOnly(s, (t) => http().post('/v1/platform/brands').set(bearer(t)).send({ slug: 'x1', name: 'X', plan: 'starter', orderPrefix: 'XX' })),
   'PUT /v1/platform/brands/:brandId/status': async (s) => platformOnly(s, (t) => http().put(`/v1/platform/brands/${s.b.id}/status`).set(bearer(t)).send({ status: 'suspended' })),
   'POST /v1/platform/brands/:brandId/domains': async (s) => platformOnly(s, (t) => http().post(`/v1/platform/brands/${s.b.id}/domains`).set(bearer(t)).send({ host: 'evil.test' })),
+  'GET /v1/platform/fake-3pl/jobs': async (s) => platformOnly(s, (t) => http().get('/v1/platform/fake-3pl/jobs').set(bearer(t))),
+  'POST /v1/platform/fake-3pl/jobs/:partnerJobId/:action': async (s) => {
+    const { partnerJobId } = await new FakeDelivery().createJob(fakeRequest('x:1'));
+    await platformOnly(s, (t) => http().post(`/v1/platform/fake-3pl/jobs/${partnerJobId}/assign`).set(bearer(t)).send({}));
+  },
   'PUT /v1/platform/brands/:brandId/flags': async (s) => platformOnly(s, (t) => http().put(`/v1/platform/brands/${s.b.id}/flags`).set(bearer(t)).send({ flags: { x: true } })),
 
   // Catalogue and outlets (T14, T16 to T18): brand A's owner asking for brand B's rows gets 404 through RLS.

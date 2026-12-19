@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { ProviderError } from '../platform/platform.public.js';
+import { ProviderError, vendorFetch } from '../platform/platform.public.js';
 import type { PaymentEvent, PaymentProvider } from './ports.js';
 
 export const hmacHex = (secret: string, data: string | Buffer) => createHmac('sha256', secret).update(data).digest('hex');
@@ -17,18 +17,13 @@ export class RazorpayPayments implements PaymentProvider {
   constructor(readonly keyId: string, private readonly keySecret: string, private readonly webhookSecret: string) {}
 
   private async call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
-    let res: Response;
-    try {
-      res = await fetch(`https://api.razorpay.com/v1${path}`, {
-        method,
-        headers: { authorization: `Basic ${Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64')}`, 'content-type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(8000),
-      });
-    } catch (e) {
-      throw new ProviderError('razorpay', true, `${method} ${path} failed`, e);
-    }
-    if (!res.ok) throw new ProviderError('razorpay', res.status >= 500, `${method} ${path} returned ${res.status}`);
+    // Only reads are retried in the wrapper; a retried POST could create a second order or refund.
+    const res = await vendorFetch('razorpay', `https://api.razorpay.com/v1${path}`, {
+      method,
+      headers: { authorization: `Basic ${Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64')}`, 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }, { retries: method === 'GET' ? 2 : 0 });
+    if (!res.ok) throw new ProviderError('razorpay', false, `${method} ${path} returned ${res.status}`);
     return (await res.json()) as T;
   }
 
