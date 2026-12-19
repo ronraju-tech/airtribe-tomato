@@ -66,3 +66,17 @@ Grafana Cloud cannot read `/v1/metrics`, so every other alert is blind.
 
 1. Open `https://<api host>/v1/health`. If it is down, the API is down; check Vercel deployments.
 2. If health is fine, check the `METRICS_TOKEN` in Vercel matches the scrape job's bearer token. A 404 means the token is wrong or missing.
+
+## Restore production data
+
+1. **Recent mistake (inside the Neon restore window):** in the Neon console, create a branch from `main` at a time
+   before the mistake, check the data there, then either copy the rows back or restore `main` to that time.
+   Restoring `main` drops later writes, so stop the worker first and note the paid orders after that time.
+2. **Older, or Neon unavailable:** download the newest *Backup production database* artifact, then:
+   ```sh
+   gpg --decrypt airtribe-<time>.dump.gpg > airtribe.dump     # asks for BACKUP_PASSPHRASE
+   pg_restore --no-owner --clean --if-exists -d "<target owner url>" airtribe.dump
+   ```
+   Restore into a new Neon branch first and point a preview at it before touching `main`. After a restore into a
+   new database, run the migrate workflow so `app_user` and `app_platform` get their passwords again.
+3. Test this once a quarter on a scratch branch and record the time it took.

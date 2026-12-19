@@ -1,0 +1,82 @@
+name: Deploy production
+# Run from the Actions tab with the ref to release (default main). Order: CI checks on that ref are assumed green,
+# then backup, migrations, the API, then the three frontends, then a health check.
+# GitHub environment "production" (add required reviewers there to gate releases):
+#   secrets: VERCEL_TOKEN, PROD_MIGRATION_DATABASE_URL, PROD_APP_USER_PASSWORD, PROD_APP_PLATFORM_PASSWORD, BACKUP_PASSPHRASE
+#   variables: VERCEL_ORG_ID, PROD_API_ORIGIN, PROD_PROJECT_API, PROD_PROJECT_WEB, PROD_PROJECT_ADMIN, PROD_PROJECT_CONSOLE
+# All of these come from `terraform output` in infra/production (see its README).
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Git ref to release
+        default: main
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    uses: ./.github/workflows/backup.yml
+    with:
+      label: pre-deploy
+    secrets: inherit
+
+  migrate:
+    needs: backup
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=@airtribe/backend
+      - run: node apps/backend/dist/migrate.js
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.PROD_MIGRATION_DATABASE_URL }}
+          APP_USER_PASSWORD: ${{ secrets.PROD_APP_USER_PASSWORD }}
+          APP_PLATFORM_PASSWORD: ${{ secrets.PROD_APP_PLATFORM_PASSWORD }}
+
+  deploy:
+    needs: migrate
+    runs-on: ubuntu-latest
+    environment: production
+    strategy:
+      max-parallel: 1 # the API first, so the frontends never call an older API
+      matrix:
+        app: [api, web, admin, console]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Point admin and console rewrites at the production API
+        if: matrix.app == 'admin' || matrix.app == 'console'
+        run: sed -i "s#https://airtribe-api.vercel.app#${{ vars.PROD_API_ORIGIN }}#" apps/${{ matrix.app }}/vercel.json && grep -q "${{ vars.PROD_API_ORIGIN }}" apps/${{ matrix.app }}/vercel.json
+      - name: Build and deploy with the Vercel CLI
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars[format('PROD_PROJECT_{0}', matrix.app)] }}
+        run: |
+          test -n "$VERCEL_PROJECT_ID" || { echo "::error::PROD_PROJECT_${{ matrix.app }} is not set"; exit 1; }
+          npx -y vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx -y vercel@latest build --prod --token="$VERCEL_TOKEN"
+          npx -y vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "${{ vars.PROD_API_ORIGIN }}/v1/health"
