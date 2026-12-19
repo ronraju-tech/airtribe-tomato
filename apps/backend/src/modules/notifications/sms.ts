@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { logger } from '../platform/platform.public.js';
 
 /** SMS port (LLD 6.3). The MSG91 or Gupshup adapter needs an account and registered DLT templates; until then the fake is used everywhere. */
@@ -12,6 +13,6 @@ export class FakeSms implements SmsProvider {
     this.sent.push(i);
     if (this.sent.length > 1000) this.sent.shift();
     if (process.env.NODE_ENV === 'development') logger.info({ template: i.dltTemplateId, vars: i.vars }, 'fake sms (dev only)');
-    return { messageId: `fake-${Date.now()}` };
+    return { messageId: `fake-${randomUUID()}` };
   }
 }

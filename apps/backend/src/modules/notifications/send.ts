@@ -1,10 +1,9 @@
-import { and, eq, isNull, or } from 'drizzle-orm';
 import { customerTokens, dropTokens, getCustomer } from '../crm/crm.public.js';
 import { deliveryFor, orderOwner } from '../orders/orders.public.js';
 import { getOutlet } from '../outlets/outlets.public.js';
-import { db, logger, subscribe, withBrand } from '../platform/platform.public.js';
-import { calls, push, sms } from './notifications.public.js';
-import { templates } from './schema.js';
+import { logger, subscribe, withBrand } from '../platform/platform.public.js';
+import { calls } from './instances.js';
+import { render, sendPush, sendSms, template } from './templates.js';
 
 /** Which message each event sends (LLD 6.3). sms 'fallback' only goes out when the customer has no push token. */
 type Rule = { key: string; to: 'customer' | 'outlet'; push?: boolean; sms?: 'always' | 'fallback'; call?: boolean };
@@ -21,25 +20,6 @@ const RULES: Record<string, Rule> = {
   'order.accept_alert': { key: 'outlet_missed_order', to: 'outlet', sms: 'always', call: true },
   'delivery.exhausted': { key: 'delivery_exhausted', to: 'outlet', sms: 'always' },
 };
-const SENDER_ID = 'ATRIBE'; // shortcut: one platform sender id; per-brand headers once brands register their own on DLT
-
-/** The brand's template, else the platform default. */
-async function template(brandId: string, key: string, channel: 'push' | 'sms' | 'call') {
-  const rows = await db().select().from(templates)
-    .where(and(eq(templates.key, key), eq(templates.channel, channel), or(isNull(templates.brandId), eq(templates.brandId, brandId))));
-  return rows.find((r) => r.brandId) ?? rows[0];
-}
-const SLOT = /{{(\w+)}}/g;
-export const render = (body: string, vars: Record<string, string>) => body.replace(SLOT, (_, k: string) => vars[k] ?? '');
-/** DLT templates take positional values in slot order. */
-export const slotValues = (body: string, vars: Record<string, string>) => [...body.matchAll(SLOT)].map((m) => vars[m[1]!] ?? '');
-
-async function sendSms(brandId: string, key: string, to: string, vars: Record<string, string>) {
-  const t = await template(brandId, key, 'sms');
-  if (!t?.dltTemplateId) return logger.warn({ key }, 'no sms template');
-  await sms.send({ to, dltTemplateId: t.dltTemplateId, senderId: SENDER_ID, vars: slotValues(t.body, vars) });
-}
-
 export async function notify(brandId: string, rule: Rule, orderId: string, extra: Record<string, string> = {}) {
   const o = await orderOwner(orderId);
   if (!o) return;
@@ -62,11 +42,10 @@ export async function notify(brandId: string, rule: Rule, orderId: string, extra
   if (!customer) return; // deleted (DPDP): nothing to send
   let pushed = false;
   const tokens = rule.push ? await customerTokens(customer.id) : [];
-  const t = tokens.length ? await template(brandId, rule.key, 'push') : undefined;
-  if (t) {
-    const r = await push.send({ brandId, tokens, title: t.title ?? '', body: render(t.body, vars), data: { orderId, type: rule.key } });
-    await dropTokens(r.invalidTokens);
-    pushed = r.invalidTokens.length < tokens.length;
+  const invalid = await sendPush(brandId, rule.key, tokens, vars, { orderId, type: rule.key });
+  if (invalid) {
+    await dropTokens(invalid);
+    pushed = invalid.length < tokens.length;
   }
   if (rule.sms === 'always' || (rule.sms === 'fallback' && !pushed)) await sendSms(brandId, rule.key, customer.phone, vars);
 }

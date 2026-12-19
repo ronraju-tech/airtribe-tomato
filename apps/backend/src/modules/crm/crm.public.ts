@@ -1,5 +1,5 @@
 import type { Address, Customer } from '@airtribe/contracts';
-import { and, count, eq, inArray, sql } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import { v7 as uuidv7 } from 'uuid';
 import { ctx, db, DomainError, emit } from '../platform/platform.public.js';
 import { addressCols, addresses, coupons, customers, deviceTokens, redemptions } from './schema.js';
@@ -79,3 +79,21 @@ export const customerTokens = async (customerId: string) =>
 export async function dropTokens(tokens: string[]) {
   if (tokens.length) await db().delete(deviceTokens).where(inArray(deviceTokens.token, tokens));
 }
+
+/** Segment rules (LLD 6.3): customers who opted in to marketing, with at least minOrders orders and none in the last inactiveDays. */
+export type SegmentRules = { minOrders?: number; inactiveDays?: number };
+const inSegment = (r: SegmentRules) => and(
+  eq(customers.marketingConsent, true), isNull(customers.deletedAt),
+  r.minOrders ? gte(customers.orderCount, r.minOrders) : undefined,
+  r.inactiveDays ? sql`(${customers.lastOrderAt} is null or ${customers.lastOrderAt} < now() - make_interval(days => ${r.inactiveDays}))` : undefined,
+);
+export const segmentCount = async (r: SegmentRules) => (await db().select({ n: count() }).from(customers).where(inSegment(r)))[0]!.n;
+/** Ids in id order, so a campaign can split them into batches. */
+export const segmentCustomerIds = async (r: SegmentRules) =>
+  (await db().select({ id: customers.id }).from(customers).where(inSegment(r)).orderBy(customers.id)).map((c) => c.id);
+/** Phones of the given customers who still allow marketing. */
+export const marketingPhones = async (ids: string[]) =>
+  ids.length ? db().select({ id: customers.id, phone: customers.phone }).from(customers).where(and(inArray(customers.id, ids), eq(customers.marketingConsent, true), isNull(customers.deletedAt))) : [];
+/** An active coupon's code, for campaign messages. */
+export const activeCouponCode = async (id: string) =>
+  (await db().select({ code: coupons.code }).from(coupons).where(and(eq(coupons.id, id), eq(coupons.status, 'active'))))[0]?.code ?? null;
