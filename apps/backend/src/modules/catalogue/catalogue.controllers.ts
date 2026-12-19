@@ -148,6 +148,13 @@ export class AdminCatalogueController {
 @Controller('v1/outlet/:outletId')
 @AccessRule({ brand: 'token', auth: 'staff', roles: OUTLET_ROLES, limit: 'admin' })
 export class OutletStockController {
+  /** The outlet's menu with stock flags, for the console's stock toggles (the store route needs the brand's host). */
+  @Get('menu')
+  async menu(@Param('outletId', Id) outletId: string) {
+    await getOutlet(outletId);
+    return (await readMenu(outletId)).menu;
+  }
+
   @Patch('stock')
   async stock(@Req() req: PipelineRequest, @Param('outletId', Id) outletId: string, @Body(new Zod(StockUpdate)) body: z.infer<typeof StockUpdate>) {
     await getOutlet(outletId);

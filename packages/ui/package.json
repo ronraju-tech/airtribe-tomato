@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.tsx",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./session": "./src/session.ts",
+    "./login": "./src/login.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
@@ -15,5 +17,8 @@
   },
   "devDependencies": {
     "@types/react": "^19.3.4"
+  },
+  "dependencies": {
+    "@airtribe/api-client": "workspace:*"
   }
 }

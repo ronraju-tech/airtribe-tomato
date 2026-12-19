@@ -142,6 +142,10 @@ const CASES: Record<string, Check | string> = {
     expect(res.status).toBe(403);
   },
   'POST /v1/hooks/razorpay': NO_BRAND_DATA('signed by the gateway; the worker finds the brand from the payment row'),
+  'GET /v1/outlet/:outletId/menu': async (s) => {
+    expect((await http().get(`/v1/outlet/${s.b.outletId}/menu`).set(bearer(await owner(s.a)))).status).toBe(404);
+    expect((await http().get(`/v1/outlet/${s.b.outletId}/menu`).set(bearer(await aStaff(s)))).status).toBe(403);
+  },
   'GET /v1/outlet/:outletId/orders': async (s) => {
     await bOrder(s);
     expect((await http().get(`/v1/outlet/${s.b.outletId}/orders`).set(bearer(await owner(s.a))).expect(200)).body.items).toEqual([]);

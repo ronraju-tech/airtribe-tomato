@@ -1678,6 +1678,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/outlet/{outletId}/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Outlet menu with stock flags, for the console */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    outletId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Menu"];
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/outlet/{outletId}/stock": {
         parameters: {
             query?: never;
@@ -3086,6 +3133,43 @@ export interface components {
             /** Format: date-time */
             pausedUntil?: string | null;
         };
+        Menu: {
+            /** Format: uuid */
+            outletId: string;
+            version: number;
+            /** @enum {string} */
+            outletStatus: "open" | "paused" | "closed";
+            categories: {
+                /** Format: uuid */
+                id: string | null;
+                name: string;
+                items: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    description: string | null;
+                    pricePaise: number;
+                    vegType: string | null;
+                    photoKey: string | null;
+                    tags: string[];
+                    inStock: boolean;
+                    modifierGroups: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        minSelect: number;
+                        maxSelect: number;
+                        modifiers: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            pricePaise: number;
+                            inStock: boolean;
+                        }[];
+                    }[];
+                }[];
+            }[];
+        };
         StockUpdate: {
             /** @default [] */
             items?: {
@@ -3175,43 +3259,6 @@ export interface components {
         ServiceabilityRequest: {
             lat: number;
             lng: number;
-        };
-        Menu: {
-            /** Format: uuid */
-            outletId: string;
-            version: number;
-            /** @enum {string} */
-            outletStatus: "open" | "paused" | "closed";
-            categories: {
-                /** Format: uuid */
-                id: string | null;
-                name: string;
-                items: {
-                    /** Format: uuid */
-                    id: string;
-                    name: string;
-                    description: string | null;
-                    pricePaise: number;
-                    vegType: string | null;
-                    photoKey: string | null;
-                    tags: string[];
-                    inStock: boolean;
-                    modifierGroups: {
-                        /** Format: uuid */
-                        id: string;
-                        name: string;
-                        minSelect: number;
-                        maxSelect: number;
-                        modifiers: {
-                            /** Format: uuid */
-                            id: string;
-                            name: string;
-                            pricePaise: number;
-                            inStock: boolean;
-                        }[];
-                    }[];
-                }[];
-            }[];
         };
         Quote: {
             /** Format: uuid */
