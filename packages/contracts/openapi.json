@@ -2092,6 +2092,219 @@
           "paymentMethod"
         ]
       },
+      "StoreOrder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "outletId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "delivery",
+              "takeaway"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "online",
+              "cod"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "acceptedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prepTimeMin": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "customerNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtotalPaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "discountPaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "packagingPaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deliveryFeePaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "taxPaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPaise": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "address": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "line1": {
+                "type": "string"
+              },
+              "line2": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "landmark": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pincode": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "line1"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "qty": {
+                  "type": "integer"
+                },
+                "unitPricePaise": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "lineTotalPaise": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "modifiers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "pricePaise": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "pricePaise"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "itemId",
+                "name",
+                "qty",
+                "unitPricePaise",
+                "lineTotalPaise",
+                "modifiers"
+              ]
+            }
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status",
+                "at"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "outletId",
+          "type",
+          "status",
+          "paymentMethod",
+          "createdAt",
+          "acceptedAt",
+          "prepTimeMin",
+          "customerNote",
+          "subtotalPaise",
+          "discountPaise",
+          "packagingPaise",
+          "deliveryFeePaise",
+          "taxPaise",
+          "totalPaise",
+          "address",
+          "lines",
+          "timeline"
+        ]
+      },
       "OrderStatusResponse": {
         "type": "object",
         "properties": {
@@ -4614,6 +4827,49 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PlacedOrder"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/store/orders/{orderId}": {
+      "get": {
+        "summary": "The signed-in customer's order with lines and status timeline",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "orderId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOrder"
                 }
               }
             }
