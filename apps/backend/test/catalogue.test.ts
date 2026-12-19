@@ -60,6 +60,18 @@ describe('catalogue and menu', () => {
     expect(res.body).toMatchObject({ name: 'Paneer Tikka Masala', basePricePaise: 24000, vegType: 'veg', modifierGroupIds: [d.group.id] });
   });
 
+  it('issues photo upload tokens for the item and only saves Blob URLs under its path', async () => {
+    const d = await dish();
+    const up = await http().post(`/v1/admin/items/${d.item.id}/photo-upload`).set(auth(owner)).send({ contentType: 'image/webp' }).expect(200);
+    expect(up.body.pathname).toBe(`brands/${s.a.id}/items/${d.item.id}.webp`);
+    expect(up.body.clientToken).toMatch(/^vercel_blob_client_/);
+    const good = `https://teststore.public.blob.vercel-storage.com/brands/${s.a.id}/items/${d.item.id}-AbC123.webp`;
+    expect((await http().put(`/v1/admin/items/${d.item.id}/photo`).set(auth(owner)).send({ url: good }).expect(200)).body.photoKey).toBe(good);
+    for (const bad of [`https://evil.example/brands/${s.a.id}/items/${d.item.id}.webp`, `https://teststore.public.blob.vercel-storage.com/brands/${s.b.id}/items/x.webp`]) {
+      expect((await http().put(`/v1/admin/items/${d.item.id}/photo`).set(auth(owner)).send({ url: bad })).status).toBe(400);
+    }
+  });
+
   it('refuses another brand\'s ids as references', async () => {
     const bOwner = (await staffToken(app, s.b.ownerEmail)).accessToken;
     const bCat = await http().post('/v1/admin/categories').set(auth(bOwner)).send({ name: 'Burgers' }).expect(201);

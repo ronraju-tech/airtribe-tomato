@@ -96,6 +96,8 @@ const CASES: Record<string, Check | string> = {
   'POST /v1/admin/items': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().post('/v1/admin/items').set(bearer(t)).send({ name: 'x', basePricePaise: 1, categoryId: b.cat })); },
   'PATCH /v1/admin/items/:itemId': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().patch(`/v1/admin/items/${b.item}`).set(bearer(t)).send({ name: 'x' })); },
   'DELETE /v1/admin/items/:itemId': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().delete(`/v1/admin/items/${b.item}`).set(bearer(t))); },
+  'POST /v1/admin/items/:itemId/photo-upload': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().post(`/v1/admin/items/${b.item}/photo-upload`).set(bearer(t)).send({ contentType: 'image/png' })); },
+  'PUT /v1/admin/items/:itemId/photo': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().put(`/v1/admin/items/${b.item}/photo`).set(bearer(t)).send({ url: null })); },
   'PUT /v1/admin/items/:itemId/modifier-groups': async (s) => { const b = await bCatalogue(s); await notFound(s, (t) => http().put(`/v1/admin/items/${b.item}/modifier-groups`).set(bearer(t)).send({ groupIds: [] })); },
   'GET /v1/admin/modifier-groups': async (s) => {
     await bCatalogue(s);

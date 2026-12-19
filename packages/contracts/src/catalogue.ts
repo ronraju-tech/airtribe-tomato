@@ -68,3 +68,8 @@ export const Menu = z
   })
   .openapi('Menu');
 export type Menu = z.infer<typeof Menu>;
+
+/** Item photos (T15): the admin app uploads straight to Vercel Blob with a short-lived client token, then saves the URL. */
+export const PhotoUploadRequest = z.object({ contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']) }).openapi('PhotoUploadRequest');
+export const PhotoUpload = z.object({ clientToken: z.string(), pathname: z.string(), maxBytes: z.number().int() }).openapi('PhotoUpload');
+export const SetPhoto = z.object({ url: z.url().nullable() }).openapi('SetPhoto');
