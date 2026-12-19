@@ -65,3 +65,9 @@ export async function daySummary(outletId: string, date: string) {
 }
 
 export const todayIst = (now = new Date()) => new Date(now.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+
+/** Who may follow an order live: its customer. Null if the order isn't in this brand. */
+export async function orderOwner(orderId: string) {
+  const [o] = await db().select({ customerId: orders.customerId, outletId: orders.outletId }).from(orders).where(eq(orders.id, orderId));
+  return o ?? null;
+}

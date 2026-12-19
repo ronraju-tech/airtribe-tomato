@@ -7,6 +7,7 @@ import type { NextFunction, Response } from 'express';
 import { pinoHttp } from 'pino-http';
 import { AppModule } from './app.module.js';
 import { logger } from './modules/platform/logger.js';
+import { attachRealtime } from './modules/realtime/realtime.js';
 import type { PipelineRequest } from './modules/platform/platform.public.js';
 
 export async function createApp() {
@@ -21,5 +22,6 @@ export async function createApp() {
   app.use(pinoHttp({ logger, customProps: (req) => ({ traceId: (req as PipelineRequest).traceId }), autoLogging: { ignore: (req) => req.url === '/v1/health' } }));
   app.enableShutdownHooks();
   await app.init();
+  attachRealtime(app.getHttpServer());
   return app;
 }
