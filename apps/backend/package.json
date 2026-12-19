@@ -1,0 +1,49 @@
+{
+  "name": "@airtribe/backend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/main.js",
+    "migrate": "node dist/migrate.js",
+    "seed": "node dist/seed.js",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "^12.7.3",
+    "@swc/core": "^1.16.31",
+    "@testcontainers/postgresql": "^12.2.3",
+    "@testcontainers/redis": "^12.2.3",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@airtribe/contracts": "workspace:*",
+    "@nestjs/common": "^12.7.3",
+    "@nestjs/core": "^12.7.3",
+    "@nestjs/platform-express": "^12.7.3",
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/auto-instrumentations-node": "^0.85.0",
+    "@opentelemetry/sdk-node": "^0.303.0",
+    "@sentry/node": "^11.28.0",
+    "@vercel/functions": "^4.0.5",
+    "argon2": "^0.45.3",
+    "drizzle-orm": "^0.45.4",
+    "ioredis": "^6.2.0",
+    "jose": "^6.3.1",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "uuid": "^14.0.3",
+    "zod": "^4.6.7"
+  }
+}

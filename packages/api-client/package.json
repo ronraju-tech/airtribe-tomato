@@ -1,0 +1,22 @@
+{
+  "name": "@airtribe/api-client",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../contracts/openapi.json -o src/schema.d.ts",
+    "build": "tsc && cp src/schema.d.ts dist/",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0"
+  }
+}
