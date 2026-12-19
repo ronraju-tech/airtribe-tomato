@@ -1,6 +1,7 @@
 # Deploying: Vercel for the API and web apps, a container host for the worker
 
-This covers T03 (Vercel staging), T60 (worker container) and the parts of T56 (production) that are code.
+This covers T03 (Vercel staging) and T60 (worker container). Production (T56) is Terraform in `infra/production`,
+released by the **Deploy production** workflow; its README has the setup.
 Creating accounts, linking the Marketplace integrations and adding secrets need the owner's credentials.
 
 ## Pieces

@@ -1,0 +1,39 @@
+name: Backup production database
+# Nightly logical backup of production, on top of Neon's point-in-time restore. Also called by the deploy
+# workflow before migrations. Needs, in the GitHub environment "production": PROD_MIGRATION_DATABASE_URL and
+# BACKUP_PASSPHRASE. Dumps are encrypted with the passphrase and kept as workflow artifacts for 30 days.
+on:
+  schedule:
+    - cron: '30 21 * * *' # 03:00 IST
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      label:
+        type: string
+        default: manual
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Dump and encrypt
+        env:
+          DATABASE_URL: ${{ secrets.PROD_MIGRATION_DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$DATABASE_URL" && test -n "$BACKUP_PASSPHRASE" || { echo "::error::production secrets are not set"; exit 1; }
+          f="airtribe-$(date -u +%Y%m%dT%H%M%SZ)-${{ inputs.label || github.event_name }}.dump"
+          docker run --rm -e DATABASE_URL postgres:16 sh -c 'pg_dump --format=custom --no-owner "$DATABASE_URL"' > "$f"
+          test -s "$f"
+          # The dump must be readable before it counts as a backup.
+          docker run --rm -i postgres:16 pg_restore --list < "$f" > /dev/null
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 -o "$f.gpg" "$f"
+          rm "$f"
+          echo "FILE=$f.gpg" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FILE }}
+          path: ${{ env.FILE }}
+          retention-days: 30
+          if-no-files-found: error
