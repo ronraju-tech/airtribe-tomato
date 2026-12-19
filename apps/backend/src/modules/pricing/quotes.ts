@@ -4,7 +4,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { v7 as uuidv7 } from 'uuid';
 import { config } from '../../config.js';
 import { getItemsForPricing } from '../catalogue/catalogue.public.js';
-import { customerCouponStats, findCoupon } from '../crm/crm.public.js';
+import { customerCouponStats, findCoupon, getAddress } from '../crm/crm.public.js';
 import { findServingOutlet, outletStatusNow } from '../outlets/outlets.public.js';
 import { ctx, db, DomainError } from '../platform/platform.public.js';
 import { getBrandSettings } from '../tenant/tenant.public.js';
@@ -18,6 +18,10 @@ const sign = (id: string, total: number, expiresAt: string) =>
 
 /** Prices a cart against live catalogue rows and stores the result for 10 minutes (LLD 5.5). */
 export async function createQuote(req: z.infer<typeof QuoteRequest>, customerId: string | null, now = new Date()): Promise<Quote> {
+  if (req.addressId && !customerId) throw new DomainError('UNAUTHENTICATED', 'Sign in to use a saved address');
+  // The address is copied into the quote so the order keeps it even if the customer edits it later.
+  const address = req.addressId ? await getAddress(customerId!, req.addressId) : null;
+  const dropAt = address?.location ?? req.deliverTo;
   const settings = await getBrandSettings(ctx()!.brandId!);
   const items = await getItemsForPricing(req.outletId, req.items.map((i) => i.itemId), now);
   const coupon = req.couponCode ? await findCoupon(req.couponCode) : null;
@@ -39,7 +43,7 @@ export async function createQuote(req: z.infer<typeof QuoteRequest>, customerId:
     } else {
       // The zone fee can depend on the subtotal (free above a value), so price once for the subtotal, then with the fee.
       const subtotal = run(0).subtotalPaise;
-      const s = await findServingOutlet(req.deliverTo!, subtotal, now, req.outletId);
+      const s = await findServingOutlet(dropAt!, subtotal, now, req.outletId);
       if (subtotal < s.minOrderPaise) throw new DomainError('BELOW_MIN_ORDER', 'Order is below the minimum for this area', { minOrderPaise: s.minOrderPaise });
       etaMin = s.etaMin;
       priced = run(s.deliveryFeePaise);
@@ -51,7 +55,7 @@ export async function createQuote(req: z.infer<typeof QuoteRequest>, customerId:
 
   const id = uuidv7();
   const expiresAt = new Date(now.getTime() + QUOTE_TTL_MS);
-  await db().insert(quotes).values({ id, brandId: ctx()!.brandId!, outletId: req.outletId, customerId, payload: { request: req, priced, etaMin }, totalPaise: priced.totalPaise, expiresAt });
+  await db().insert(quotes).values({ id, brandId: ctx()!.brandId!, outletId: req.outletId, customerId, payload: { request: req, address, priced, etaMin }, totalPaise: priced.totalPaise, expiresAt });
   const exp = expiresAt.toISOString();
   return {
     quoteId: id, expiresAt: exp,

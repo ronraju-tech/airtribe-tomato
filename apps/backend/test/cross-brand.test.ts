@@ -121,6 +121,35 @@ const CASES: Record<string, Check | string> = {
   'GET /v1/store/outlets/:outletId/menu': async (s) => {
     expect((await http().get(`/v1/store/outlets/${s.b.outletId}/menu`).set('Host', s.a.host)).status).toBe(404);
   },
+  'GET /v1/store/me': async (s) => {
+    // A brand B customer token is refused on brand A's host.
+    const c = await customerToken(app, s.b.host, '+919812345678');
+    expect((await http().get('/v1/store/me').set('Host', s.a.host).set(bearer(c.accessToken))).status).toBe(403);
+  },
+  'PATCH /v1/store/me': async (s) => {
+    const c = await customerToken(app, s.b.host, '+919812345678');
+    expect((await http().patch('/v1/store/me').set('Host', s.a.host).set(bearer(c.accessToken)).send({ name: 'x' })).status).toBe(403);
+  },
+  'GET /v1/store/me/addresses': async (s) => {
+    // Same phone on both brands is two customers: brand B's address never shows on brand A.
+    await bAddress(s);
+    const a = await customerToken(app, s.a.host, '+919812345678');
+    expect((await http().get('/v1/store/me/addresses').set('Host', s.a.host).set(bearer(a.accessToken)).expect(200)).body.items).toEqual([]);
+  },
+  'POST /v1/store/me/addresses': async (s) => {
+    const c = await customerToken(app, s.b.host, '+919812345678');
+    expect((await http().post('/v1/store/me/addresses').set('Host', s.a.host).set(bearer(c.accessToken)).send({ line1: 'x', location: s.a.location })).status).toBe(403);
+  },
+  'PATCH /v1/store/me/addresses/:addressId': async (s) => {
+    const id = await bAddress(s);
+    const a = await customerToken(app, s.a.host, '+919812345678');
+    expect((await http().patch(`/v1/store/me/addresses/${id}`).set('Host', s.a.host).set(bearer(a.accessToken)).send({ label: 'x' })).status).toBe(404);
+  },
+  'DELETE /v1/store/me/addresses/:addressId': async (s) => {
+    const id = await bAddress(s);
+    const a = await customerToken(app, s.a.host, '+919812345678');
+    expect((await http().delete(`/v1/store/me/addresses/${id}`).set('Host', s.a.host).set(bearer(a.accessToken))).status).toBe(404);
+  },
 };
 
 const owner = async (b: Seed['a']) => (await staffToken(app, b.ownerEmail)).accessToken;
@@ -128,6 +157,13 @@ const owner = async (b: Seed['a']) => (await staffToken(app, b.ownerEmail)).acce
 /** Brand A's owner gets 404 for a call that names brand B's rows. */
 async function notFound(s: Seed, call: (token: string) => request.Test) {
   expect((await call(await owner(s.a))).status).toBe(404);
+}
+
+/** A saved address of a brand B customer with the same phone the brand A tests use. */
+async function bAddress(s: Seed): Promise<string> {
+  const c = await customerToken(app, s.b.host, '+919812345678');
+  const res = await http().post('/v1/store/me/addresses').set('Host', s.b.host).set(bearer(c.accessToken)).send({ line1: '1 Linking Rd', location: s.b.location }).expect(201);
+  return res.body.id;
 }
 
 /** A category, item and modifier group in brand B. */

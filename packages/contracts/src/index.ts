@@ -7,3 +7,4 @@ export * from './events.js';
 export * from './outlets.js';
 export * from './catalogue.js';
 export * from './quotes.js';
+export * from './me.js';
