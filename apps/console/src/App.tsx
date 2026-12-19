@@ -4,7 +4,7 @@ import type { Schemas } from '@airtribe/api-client';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { io } from 'socket.io-client';
 import { api, getSession, message, onSession, refresh, setSession } from './api.js';
-import { type Order, PREP_TIMES, REJECT_REASONS, actionsFor, endOfServiceDay, minutesAgo, needsOwnRider } from './orders.js';
+import { type Order, PREP_TIMES, REJECT_REASONS, actionsFor, endOfServiceDay, linkState, minutesAgo, needsOwnRider, readCache, writeCache } from './orders.js';
 
 type Menu = Schemas['Menu'];
 const BRAND_ROLES = ['platform_admin', 'brand_owner', 'brand_manager'];
@@ -77,29 +77,47 @@ function useAlarm(active: boolean, enabled: boolean) {
   }, [active, enabled]);
 }
 
+function useOnline() {
+  return useSyncExternalStore((cb) => { addEventListener('online', cb); addEventListener('offline', cb); return () => { removeEventListener('online', cb); removeEventListener('offline', cb); }; }, () => navigator.onLine);
+}
+
 function Orders({ outletId }: { outletId: string }) {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const cached = useRef(readCache(outletId));
+  const [orders, setOrders] = useState<Order[]>(cached.current?.orders ?? []);
+  const [updatedAt, setUpdatedAt] = useState<string | null>(cached.current?.at ?? null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [socketUp, setSocketUp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sound, setSound] = useState(false);
   const [, tick] = useState(0);
+  const online = useOnline();
   const { menu, load: loadMenu } = useMenu(outletId);
 
+  // REST is the truth and socket events are hints (LLD 5.2): every reconnect, return to the tab or network change reloads.
   const load = useCallback(async () => {
-    const { data, error } = await api.GET('/v1/outlet/{outletId}/orders', { params: { path: { outletId } } });
-    if (data) { setOrders(data.items); setError(null); } else setError(message(error));
+    const { data, error } = await api.GET('/v1/outlet/{outletId}/orders', { params: { path: { outletId } } }).catch(() => ({ data: undefined, error: undefined }));
+    if (data) { setOrders(data.items); setError(null); setLoadFailed(false); const at = new Date().toISOString(); setUpdatedAt(at); writeCache(outletId, data.items, at); }
+    else { setLoadFailed(true); if (error) setError(message(error)); }
   }, [outletId]);
 
   useEffect(() => {
     void load();
     const poll = setInterval(() => { void load(); tick((n) => n + 1); }, POLL_MS);
     const socket = io(API_ORIGIN, { path: '/rt', transports: ['websocket'], auth: (cb) => cb({ token: getSession()?.accessToken }) });
-    socket.on('connect', () => socket.emit('join', { outletId }));
-    socket.on('connect_error', () => { void refresh(); }); // likely an expired token; the auth callback reads the new one on retry
+    socket.on('connect', () => { setSocketUp(true); socket.emit('join', { outletId }); void load(); void loadMenu(); });
+    socket.on('disconnect', () => setSocketUp(false));
+    socket.on('connect_error', () => { setSocketUp(false); void refresh(); }); // likely an expired token; the auth callback reads the new one on retry
     for (const ev of ['order.new', 'order.updated', 'order.cancelled', 'delivery.exhausted']) socket.on(ev, () => void load());
     socket.on('outlet.status', () => void loadMenu());
-    return () => { clearInterval(poll); socket.close(); };
+    const back = () => { if (document.visibilityState === 'visible') void load(); };
+    const reconnect = () => { void load(); if (!socket.connected) socket.connect(); };
+    document.addEventListener('visibilitychange', back);
+    addEventListener('online', reconnect);
+    return () => { clearInterval(poll); socket.close(); document.removeEventListener('visibilitychange', back); removeEventListener('online', reconnect); };
   }, [outletId, load, loadMenu]);
 
+  const link = linkState({ online, socket: socketUp, lastLoadFailed: loadFailed });
+  const offline = link === 'offline';
   const waiting = orders.some((o) => o.status === 'PLACED');
   useAlarm(waiting, sound);
 
@@ -114,23 +132,29 @@ function Orders({ outletId }: { outletId: string }) {
     <>
       <div className="status-bar">
         {status && <span className={`badge ${status}`}>{status === 'open' ? 'Open' : status === 'paused' ? 'Paused' : 'Closed'}</span>}
-        {status !== 'open' && <Button variant="secondary" onClick={() => void setStatus('open')}>Open</Button>}
-        {status === 'open' && <Button variant="secondary" onClick={() => void setStatus('paused')}>Pause 30 min</Button>}
-        {status !== 'closed' && <Button variant="danger" onClick={() => void setStatus('closed')}>Close for today</Button>}
+        {status !== 'open' && <Button variant="secondary" disabled={offline} onClick={() => void setStatus('open')}>Open</Button>}
+        {status === 'open' && <Button variant="secondary" disabled={offline} onClick={() => void setStatus('paused')}>Pause 30 min</Button>}
+        {status !== 'closed' && <Button variant="danger" disabled={offline} onClick={() => void setStatus('closed')}>Close for today</Button>}
         {!sound && <Button onClick={() => setSound(true)}>Enable sound alerts</Button>}
       </div>
-      <ErrorText error={error} />
+      {offline && (
+        <p role="alert" className="banner offline">
+          No connection. Orders below may be out of date{updatedAt ? ` (last updated ${new Date(updatedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })})` : ''}. Reconnecting…
+        </p>
+      )}
+      {link === 'polling' && <p role="status" className="banner polling">Live updates paused. Checking for new orders every {POLL_MS / 1000} seconds.</p>}
+      {!offline && <ErrorText error={error} />}
       {orders.filter(needsOwnRider).map((o) => (
         <p key={o.id} role="alert" className="banner">No delivery partner took order #{o.number}. Send your own rider from its card below.</p>
       ))}
       {orders.length === 0 ? <p>No open orders.</p> : (
-        <div className="inbox">{orders.map((o) => <OrderCard key={o.id} order={o} outletId={outletId} onDone={load} />)}</div>
+        <div className="inbox">{orders.map((o) => <OrderCard key={o.id} order={o} outletId={outletId} onDone={load} offline={offline} />)}</div>
       )}
     </>
   );
 }
 
-function OrderCard({ order: o, outletId, onDone }: { order: Order; outletId: string; onDone: () => Promise<void> }) {
+function OrderCard({ order: o, outletId, onDone, offline }: { order: Order; outletId: string; onDone: () => Promise<void>; offline: boolean }) {
   const [prep, setPrep] = useState(15);
   const [reason, setReason] = useState<keyof typeof REJECT_REASONS | ''>('');
   const [error, setError] = useState<string | null>(null);
@@ -140,7 +164,7 @@ function OrderCard({ order: o, outletId, onDone }: { order: Order; outletId: str
 
   async function act(run: () => Promise<{ error?: unknown }>) {
     setBusy(true);
-    const { error } = await run();
+    const { error } = await run().catch(() => ({ error: { error: { message: 'No connection. Try again when the console is back online.' } } }));
     setBusy(false);
     if (error) setError(message(error));
     await onDone(); // a version conflict means someone else moved it: reload either way
@@ -168,7 +192,7 @@ function OrderCard({ order: o, outletId, onDone }: { order: Order; outletId: str
           <Select label="Prep time" value={prep} onChange={(e) => setPrep(Number(e.target.value))}>
             {PREP_TIMES.map((m) => <option key={m} value={m}>{m} min</option>)}
           </Select>
-          <Button disabled={busy} onClick={() => void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/accept', { params: { path }, body: { prepTimeMin: prep, version: o.version } }))}>Accept</Button>
+          <Button disabled={busy || offline} onClick={() => void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/accept', { params: { path }, body: { prepTimeMin: prep, version: o.version } }))}>Accept</Button>
         </div>
       )}
       {actions.includes('reject') && (
@@ -177,17 +201,17 @@ function OrderCard({ order: o, outletId, onDone }: { order: Order; outletId: str
             <option value="">Choose…</option>
             {Object.entries(REJECT_REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </Select>
-          <Button variant="danger" disabled={busy || !reason} onClick={() => reason && void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/reject', { params: { path }, body: { reason, version: o.version } }))}>Reject</Button>
+          <Button variant="danger" disabled={busy || offline || !reason} onClick={() => reason && void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/reject', { params: { path }, body: { reason, version: o.version } }))}>Reject</Button>
         </div>
       )}
-      {actions.includes('ready') && <Button disabled={busy} onClick={() => void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/ready', { params: { path }, body: { version: o.version } }))}>Mark ready</Button>}
-      {actions.includes('handover') && <Button disabled={busy} onClick={() => void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/handover', { params: { path }, body: { version: o.version } }))}>Handed over</Button>}
-      {actions.includes('delivered') && <Button disabled={busy} onClick={() => void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/delivered', { params: { path }, body: { version: o.version } }))}>Delivered</Button>}
+      {actions.includes('ready') && <Button disabled={busy || offline} onClick={() => void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/ready', { params: { path }, body: { version: o.version } }))}>Mark ready</Button>}
+      {actions.includes('handover') && <Button disabled={busy || offline} onClick={() => void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/handover', { params: { path }, body: { version: o.version } }))}>Handed over</Button>}
+      {actions.includes('delivered') && <Button disabled={busy || offline} onClick={() => void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/delivered', { params: { path }, body: { version: o.version } }))}>Delivered</Button>}
       {actions.includes('own-rider') && (
         <form className="row" onSubmit={(e) => { e.preventDefault(); void act(() => api.POST('/v1/outlet/{outletId}/orders/{orderId}/own-rider', { params: { path }, body: rider })); }}>
           <Field label="Own rider name" value={rider.riderName} onChange={(e) => setRider({ ...rider, riderName: e.target.value })} required />
           <Field label="Rider phone" type="tel" value={rider.riderPhone} onChange={(e) => setRider({ ...rider, riderPhone: e.target.value })} pattern="\+91[6-9][0-9]{9}" required />
-          <Button variant="secondary" disabled={busy}>Send own rider</Button>
+          <Button variant="secondary" disabled={busy || offline}>Send own rider</Button>
         </form>
       )}
     </article>
