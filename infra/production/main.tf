@@ -40,7 +40,7 @@ resource "neon_project" "prod" {
 
 resource "upstash_redis_database" "prod" {
   database_name  = "${var.prefix}-prod"
-  platform       = "aws"
+  region         = "global"
   primary_region = "ap-south-1"
   tls            = true
   eviction       = false
