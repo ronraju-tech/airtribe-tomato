@@ -5,3 +5,4 @@ dist
 *.tfstate*
 .terraform/
 coverage
+dump.rdb
