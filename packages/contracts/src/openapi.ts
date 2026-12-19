@@ -68,6 +68,7 @@ path('get', '/admin/modifier-groups', { summary: 'List modifier groups', ok: Pag
 path('post', '/admin/modifier-groups', { summary: 'Create a modifier group', body: C.ModifierGroupInput, ok: C.ModifierGroup, status: 201, auth: true });
 path('post', '/admin/modifiers', { summary: 'Create a modifier', body: C.ModifierInput, ok: C.Modifier, status: 201, auth: true });
 path('put', '/outlet/{outletId}/status', { summary: 'Open, pause or close an outlet', body: O.OutletStatusInput, ok: O.Outlet, auth: true });
+path('get', '/outlet/{outletId}/menu', { summary: 'Outlet menu with stock flags, for the console', ok: C.Menu, auth: true });
 path('patch', '/outlet/{outletId}/stock', { summary: 'Mark items and modifiers out of stock or back in stock', body: C.StockUpdate, ok: C.StockUpdate, auth: true });
 path('get', '/outlet/{outletId}/orders', { summary: 'Console inbox: paid orders not yet finished, newest first', ok: Page(K.ConsoleOrder), auth: true });
 path('get', '/outlet/{outletId}/orders/{orderId}', { summary: 'Order detail for the console', ok: K.ConsoleOrderDetail, auth: true });

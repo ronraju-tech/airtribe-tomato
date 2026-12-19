@@ -1280,6 +1280,168 @@
           "status"
         ]
       },
+      "Menu": {
+        "type": "object",
+        "properties": {
+          "outletId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "outletStatus": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paused",
+              "closed"
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "pricePaise": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "vegType": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "photoKey": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "inStock": {
+                        "type": "boolean"
+                      },
+                      "modifierGroups": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "minSelect": {
+                              "type": "integer"
+                            },
+                            "maxSelect": {
+                              "type": "integer"
+                            },
+                            "modifiers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "pricePaise": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "inStock": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "pricePaise",
+                                  "inStock"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "minSelect",
+                            "maxSelect",
+                            "modifiers"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "description",
+                      "pricePaise",
+                      "vegType",
+                      "photoKey",
+                      "tags",
+                      "inStock",
+                      "modifierGroups"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "items"
+              ]
+            }
+          }
+        },
+        "required": [
+          "outletId",
+          "version",
+          "outletStatus",
+          "categories"
+        ]
+      },
       "StockUpdate": {
         "type": "object",
         "properties": {
@@ -1675,168 +1837,6 @@
         "required": [
           "lat",
           "lng"
-        ]
-      },
-      "Menu": {
-        "type": "object",
-        "properties": {
-          "outletId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "version": {
-            "type": "integer"
-          },
-          "outletStatus": {
-            "type": "string",
-            "enum": [
-              "open",
-              "paused",
-              "closed"
-            ]
-          },
-          "categories": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "format": "uuid"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "items": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid"
-                      },
-                      "name": {
-                        "type": "string"
-                      },
-                      "description": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "pricePaise": {
-                        "type": "integer",
-                        "minimum": 0
-                      },
-                      "vegType": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "photoKey": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "tags": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "inStock": {
-                        "type": "boolean"
-                      },
-                      "modifierGroups": {
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "format": "uuid"
-                            },
-                            "name": {
-                              "type": "string"
-                            },
-                            "minSelect": {
-                              "type": "integer"
-                            },
-                            "maxSelect": {
-                              "type": "integer"
-                            },
-                            "modifiers": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  },
-                                  "pricePaise": {
-                                    "type": "integer",
-                                    "minimum": 0
-                                  },
-                                  "inStock": {
-                                    "type": "boolean"
-                                  }
-                                },
-                                "required": [
-                                  "id",
-                                  "name",
-                                  "pricePaise",
-                                  "inStock"
-                                ]
-                              }
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "name",
-                            "minSelect",
-                            "maxSelect",
-                            "modifiers"
-                          ]
-                        }
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "name",
-                      "description",
-                      "pricePaise",
-                      "vegType",
-                      "photoKey",
-                      "tags",
-                      "inStock",
-                      "modifierGroups"
-                    ]
-                  }
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "items"
-              ]
-            }
-          }
-        },
-        "required": [
-          "outletId",
-          "version",
-          "outletStatus",
-          "categories"
         ]
       },
       "Quote": {
@@ -4158,6 +4158,49 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Outlet"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/outlet/{outletId}/menu": {
+      "get": {
+        "summary": "Outlet menu with stock flags, for the console",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "outletId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Menu"
                 }
               }
             }
