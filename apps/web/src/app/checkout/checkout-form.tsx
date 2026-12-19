@@ -39,7 +39,7 @@ export function CheckoutForm({ brandName, codEnabled, takeawayOutletId }: { bran
   useEffect(() => { api<Customer>('store/me').then(setMe, () => setMe(null)); }, []);
   useEffect(() => {
     if (!me) return;
-    api<Address[]>('store/me/addresses').then((a) => { setAddresses(a); setAddressId((cur) => cur ?? a[0]?.id ?? null); }, (e) => setProblem(explain(e)));
+    api<{ items: Address[] }>('store/me/addresses').then(({ items: a }) => { setAddresses(a); setAddressId((cur) => cur ?? a[0]?.id ?? null); }, (e) => setProblem(explain(e)));
   }, [me]);
 
   const address = addresses.find((a) => a.id === addressId);
