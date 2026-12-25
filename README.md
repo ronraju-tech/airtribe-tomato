@@ -15,6 +15,9 @@ packages/api-client Typed client generated from the OpenAPI file
 packages/config     Shared tsconfig
 ```
 
+Planning documents: [PRD](docs/planning/prd.md), [HLD and solution architecture](docs/planning/architecture.md),
+[low-level design](docs/planning/low-level-design.md) and [MVP implementation tasks](docs/planning/implementation-tasks.md).
+
 ## Run it locally
 
 ```sh
